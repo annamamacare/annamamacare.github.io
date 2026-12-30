@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#FBF8F4">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="AnnaMamaCare">
+
+  <title>AnnaMamaCare — Забота, на которую можно опереться</title>
+  <meta name="description" content="Полезные интерактивные материалы и сервисы для мам от Анны Ивановой: новогодний гайд «Год начинается с тебя» и калькулятор алкоголя при ГВ.">
+
+  <!-- Open Graph для красивой карточки в MAX, Telegram и WhatsApp -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AnnaMamaCare — Полезные сервисы для мам">
+  <meta property="og:description" content="Новогодний интерактивный гайд «Год начинается с тебя» и быстрый калькулятор алкоголя при ГВ от акушерки Анны Ивановой.">
+  <meta property="og:url" content="https://annamamacare.github.io/">
+
+  <!-- Inline SVG Favicon с фирменной петлёй AMC -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23FBF8F4'/%3E%3Cpath d='M12 42 C12 22, 26 22, 32 34 C38 46, 52 46, 52 24' fill='none' stroke='%234F2031' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='27' r='4.5' fill='%23BC7868'/%3E%3C/svg%3E">
+
+  <!-- Google Fonts: Manrope + Caveat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --milk: #FBF8F4;
+      --powder: #F6DED9;
+      --vanilla: #F6E9D0;
+      --plum: #4F2031;
+      --plum-hover: #3D1725;
+      --dusty: #E8BBB8;
+      --terracotta: #BC7868;
+      --graphite: #283943;
+      --graphite-soft: #53646E;
+      --white: #FFFFFF;
+      --radius-lg: 24px;
+      --radius-md: 18px;
+      --radius-pill: 999px;
+      --shadow-soft: 0 10px 30px rgba(79, 32, 49, 0.06);
+      --shadow-hover: 0 14px 36px rgba(79, 32, 49, 0.11);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--milk);
+      color: var(--graphite);
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Органические фоновые пятна в стиле брендбука */
+    .bg-decor {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(2px);
+      opacity: 0.7;
+    }
+
+    .blob-1 {
+      width: 340px;
+      height: 340px;
+      background: radial-gradient(circle, var(--powder) 0%, rgba(246, 222, 217, 0) 72%);
+      top: -110px;
+      right: -110px;
+    }
+
+    .blob-2 {
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, var(--vanilla) 0%, rgba(246, 233, 208, 0) 72%);
+      top: 340px;
+      left: -130px;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 28px 18px 40px;
+    }
+
+    /* Шапка и логотип */
+    .header {
+      text-align: center;
+      margin-bottom: 26px;
+    }
+
+    .brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .brand-loop {
+      width: 38px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--plum);
+    }
+
+    .brand-name span {
+      color: var(--terracotta);
+      font-weight: 700;
+    }
+
+    .hero-title {
+      font-size: 30px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      color: var(--plum);
+      margin-bottom: 10px;
+    }
+
+    .hero-subtitle {
+      font-size: 15px;
+      color: var(--graphite-soft);
+      max-width: 360px;
+      margin: 0 auto;
+    }
+
+    .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 14px;
+      padding: 6px 14px;
+      background-color: var(--powder);
+      color: var(--plum);
+      font-size: 12.5px;
+      font-weight: 700;
+      border-radius: var(--radius-pill);
+      letter-spacing: 0.01em;
+    }
+
+    /* Секция с карточками приложений */
+    .section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding: 0 4px;
+    }
+
+    .section-label span {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--terracotta);
+    }
+
+    .cards-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .app-card {
+      display: block;
+      text-decoration: none;
+      background: var(--white);
+      border: 1.5px solid rgba(232, 187, 184, 0.55);
+      border-radius: var(--radius-lg);
+      padding: 22px 20px;
+      box-shadow: var(--shadow-soft);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .app-card:hover,
+    .app-card:focus-visible {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-hover);
+      border-color: var(--terracotta);
+      outline: none;
+    }
+
+    .app-card:active {
+      transform: scale(0.99);
+    }
+
+    .app-card--featured {
+      background: linear-gradient(155deg, #FFFFFF 55%, #FDF3F0 100%);
+    }
+
+    .app-card--calc {
+      background: linear-gradient(155deg, #FFFFFF 55%, #FBF5E8 100%);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .card-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      color: var(--plum);
+      background-color: var(--powder);
+    }
+
+    .app-card--calc .card-badge {
+      background-color: var(--vanilla);
+    }
+
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background-color: var(--milk);
+      border: 1px solid rgba(232, 187, 184, 0.6);
+      color: var(--plum);
+    }
+
+    .card-title {
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.22;
+      color: var(--plum);
+      margin-bottom: 8px;
+    }
+
+    .card-desc {
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: var(--graphite);
+      margin-bottom: 16px;
+    }
+
+    .card-features {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+
+    .feature-chip {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--graphite-soft);
+      background-color: var(--milk);
+      border: 1px solid rgba(232, 187, 184, 0.45);
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+    }
+
+    .card-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: var(--radius-pill);
+      background-color: var(--plum);
+      color: var(--milk);
+      font-size: 15px;
+      font-weight: 700;
+      transition: background-color 0.2s ease;
+    }
+
+    .app-card:hover .card-cta {
+      background-color: var(--plum-hover);
+    }
+
+    /* Тёплая цитата-опора */
+    .quote-box {
+      background-color: var(--vanilla);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 22px;
+      text-align: center;
+    }
+
+    .quote-text {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--plum);
+      line-height: 1.45;
+      margin-bottom: 6px;
+    }
+
+    .quote-hand {
+      font-family: 'Caveat', cursive;
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--terracotta);
+      line-height: 1.1;
+    }
+
+    /* Тёмная карточка контактов (инверсия брендбука) */
+    .contact-card {
+      background-color: var(--plum);
+      color: var(--milk);
+      border-radius: var(--radius-lg);
+      padding: 26px 22px;
+      box-shadow: 0 14px 36px rgba(79, 32, 49, 0.18);
+      margin-bottom: 20px;
+    }
+
+    .contact-eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--dusty);
+      margin-bottom: 8px;
+    }
+
+    .contact-title {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.22;
+      color: var(--white);
+      margin-bottom: 8px;
+    }
+
+    .contact-text {
+      font-size: 14px;
+      line-height: 1.5;
+      color: rgba(251, 248, 244, 0.86);
+      margin-bottom: 18px;
+    }
+
+    .contact-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .btn-light {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: var(--radius-pill);
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 700;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-light:active {
+      transform: scale(0.985);
+    }
+
+    .btn-primary-inv {
+      background-color: var(--milk);
+      color: var(--plum);
+    }
+
+    .btn-secondary-inv {
+      background-color: rgba(246, 222, 217, 0.16);
+      color: var(--milk);
+      border: 1.5px solid rgba(232, 187, 184, 0.45);
+    }
+
+    .contact-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(232, 187, 184, 0.25);
+      font-size: 14px;
+    }
+
+    .contact-link {
+      color: var(--powder);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .contact-link:hover {
+      text-decoration: underline;
+    }
+
+    .disclaimer {
+      margin-top: 16px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: rgba(251, 248, 244, 0.62);
+    }
+
+    /* Футер */
+    .footer {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--graphite-soft);
+      padding-top: 4px;
+    }
+
+    @media (min-width: 520px) {
+      .container {
+        padding-top: 40px;
+      }
+      .hero-title {
+        font-size: 34px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-decor" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+  </div>
+
+  <main class="container">
+    <!-- Шапка -->
+    <header class="header">
+      <div class="brand-lockup">
+        <svg class="brand-loop" viewBox="0 0 64 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M6 31 C6 9, 23 9, 32 22 C41 35, 58 35, 58 11" stroke="#4F2031" stroke-width="4.5" stroke-linecap="round"/>
+          <circle cx="32" cy="14" r="4.5" fill="#BC7868"/>
+        </svg>
+        <div class="brand-name">AnnaMama<span>Care</span></div>
+      </div>
+
+      <h1 class="hero-title">Забота, на которую<br>можно опереться</h1>
+      <p class="hero-subtitle">Полезные интерактивные материалы и сервисы для мам - открываются прямо в браузере, без установки.</p>
+      <div class="role-pill">Анна Иванова · акушерка · консультант по ГВ</div>
+    </header>
+
+    <!-- Карточки приложений -->
+    <section aria-label="Полезные сервисы">
+      <div class="section-label">
+        <span>Интерактивные материалы</span>
+        <span>2 сервиса</span>
+      </div>
+
+      <div class="cards-stack">
+        <!-- Карточка 1: Новогодний гайд -->
+        <a class="app-card app-card--featured" href="./2027/">
+          <div class="card-top">
+            <span class="card-badge">Новогодний гайд · 12 экранов</span>
+            <div class="card-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8L12 14.6 7 18.2l1.9-5.8L4 8.8h6.1z"/>
+              </svg>
+            </div>
+          </div>
+
+          <h2 class="card-title">Год начинается с тебя</h2>
+          <p class="card-desc">Тёплый интерактивный гайд для той, которая уже всё смогла. Все заметки сохраняются прямо на вашем телефоне.</p>
+
+          <div class="card-features">
+            <span class="feature-chip">10 разрешений</span>
+            <span class="feature-chip">Таймер тишины 15 мин</span>
+            <span class="feature-chip">Открытка для Stories</span>
+          </div>
+
+          <div class="card-cta">
+            <span>Открыть новогодний гайд</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+            </svg>
+          </div>
+        </a>
+
+        <!-- Карточка 2: Калькулятор алкоголя при ГВ -->
+        <a class="app-card app-card--calc" href="./calc/">
+          <div class="card-top">
+            <span class="card-badge">Быстрый калькулятор · ГВ</span>
+            <div class="card-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"/>
+                <polyline points="12 7 12 12 15.5 14"/>
+              </svg>
+            </div>
+          </div>
+
+          <h2 class="card-title">Сколько не кормить?</h2>
+          <p class="card-desc">Ориентир времени выведения алкоголя из грудного молока с учётом напитка, веса и времени приёма.</p>
+
+          <div class="card-features">
+            <span class="feature-chip">Таймер отсчёта</span>
+            <span class="feature-chip">График выведения</span>
+            <span class="feature-chip">Памятка мамы</span>
+          </div>
+
+          <div class="card-cta">
+            <span>Открыть калькулятор ГВ</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+            </svg>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- Цитата -->
+    <section class="quote-box" aria-label="Главная мысль">
+      <p class="quote-text">«Вы можете проходить этот путь спокойно. Я рядом, чтобы помочь разобраться».</p>
+      <div class="quote-hand">бережно и рядом</div>
+    </section>
+
+    <!-- Тёмный блок контактов -->
+    <section class="contact-card" aria-label="Контакты и запись">
+      <div class="contact-eyebrow">AnnaMamaCare · Личная поддержка</div>
+      <h2 class="contact-title">Хочешь разобрать свою ситуацию?</h2>
+      <p class="contact-text">Записаться на индивидуальную консультацию по послеродовому восстановлению, подготовке к родам или уходу за малышом.</p>
+
+      <div class="contact-buttons">
+        <a class="btn-light btn-primary-inv" href="https://max.ru/u/79098094234" target="_blank" rel="noopener">
+          Написать в MAX
+        </a>
+        <a class="btn-light btn-secondary-inv" href="https://wa.me/79098094234" target="_blank" rel="noopener">
+          Написать в WhatsApp
+        </a>
+      </div>
+
+      <div class="contact-links">
+        <a class="contact-link" href="tel:+79098094234">+7 909 809-42-34</a>
+        <a class="contact-link" href="https://www.instagram.com/annamamacare/" target="_blank" rel="noopener">@annamamacare</a>
+      </div>
+
+      <p class="disclaimer">
+        Материалы носят информационный характер, не заменяют индивидуальную консультацию и не предназначены для самостоятельной диагностики или лечения.
+      </p>
+    </section>
+
+    <footer class="footer">
+      Анна Иванова · Хабаровск · AnnaMamaCare
+    </footer>
+  </main>
+</body>
+</html>
