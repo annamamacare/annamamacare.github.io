@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#FBF8F4">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="AnnaMamaCare">
+    <title>Год начинается с тебя - AnnaMamaCare</title>
+
+    <!-- Inline SVG Favicon с фирменной петлёй AMC -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23FBF8F4'/%3E%3Cpath d='M12 42 C12 22, 26 22, 32 34 C38 46, 52 46, 52 24' fill='none' stroke='%234F2031' stroke-width='5.5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='24' r='4.5' fill='%23BC7868'/%3E%3C/svg%3E">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Manrope (основа) + Caveat (рукописный акцент) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Manrope', 'sans-serif'],
+                        hand: ['Caveat', 'cursive'],
+                    },
+                    colors: {
+                        milk: '#FBF8F4',
+                        powder: '#F6DED9',
+                        vanilla: '#F6E9D0',
+                        plum: '#4F2031',
+                        dusty: '#E8BBB8',
+                        terracotta: '#BC7868',
+                        graphite: '#283943',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #EFEAE4;
+            color: #283943;
+            font-family: 'Manrope', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+
+        /* Оболочка смартфона */
+        .app-shell {
+            max-width: 440px;
+            min-height: 100dvh;
+            margin: 0 auto;
+            background-color: #FBF8F4;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 24px 64px rgba(79, 32, 49, 0.10);
+            overflow-x: hidden;
+            transition: background-color 0.35s ease;
+        }
+
+        .app-shell.dark-mode {
+            background-color: #4F2031;
+        }
+
+        /* Органические пастельные пятна на фоне */
+        .bg-blobs {
+            position: fixed;
+            inset: 0;
+            max-width: 440px;
+            margin: 0 auto;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+            transition: opacity 0.35s ease;
+        }
+        .app-shell.dark-mode .bg-blobs {
+            opacity: 0.08;
+        }
+
+        /* Плавное переключение экранов */
+        .screen {
+            display: none;
+            position: relative;
+            z-index: 1;
+            animation: screenIn 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+            min-height: calc(100dvh - 134px);
+        }
+
+        @keyframes screenIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Авторасширение textarea */
+        textarea.auto-grow {
+            resize: none;
+            overflow: hidden;
+            min-height: 112px;
+        }
+
+        /* Скрытие скроллбара */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Выдвижная шторка оглавления */
+        .drawer-backdrop {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        .drawer-backdrop.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .drawer-panel {
+            transform: translateX(100%);
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .drawer-backdrop.open .drawer-panel {
+            transform: translateX(0);
+        }
+
+        /* Модальное окно подтверждения */
+        .modal-backdrop {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease;
+        }
+        .modal-backdrop.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-card {
+            transform: scale(0.95);
+            transition: transform 0.22s ease;
+        }
+        .modal-backdrop.open .modal-card {
+            transform: scale(1);
+        }
+
+        /* Дышащая аура для 15-минутного таймера (8-секундный цикл: 4с вдох, 4с выдох) */
+        @keyframes breatheAura {
+            0%, 100% {
+                transform: scale(0.86);
+                opacity: 0.35;
+            }
+            50% {
+                transform: scale(1.12);
+                opacity: 0.78;
+            }
+        }
+        .breathing-active {
+            animation: breatheAura 8s ease-in-out infinite;
+        }
+
+        /* Тост-уведомление */
+        .toast {
+            transform: translate(-50%, 24px);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s ease;
+        }
+        .toast.show {
+            transform: translate(-50%, 0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+<div id="appShell" class="app-shell">
+
+    <!-- Мягкие органические пастельные пятна на фоне (стиль брендбука) -->
+    <div class="bg-blobs" aria-hidden="true">
+        <svg class="absolute -top-16 -right-20 w-72 h-72 opacity-65" viewBox="0 0 240 240" fill="none">
+            <path d="M188.5 39.2C219.8 66.1 232.9 113.8 215.4 152.9C197.9 192 149.8 222.5 103.5 220.6C57.2 218.7 12.7 184.4 5.4 139.5C-1.9 94.6 28 39.1 72.1 18.8C116.2 -1.5 157.2 12.3 188.5 39.2Z" fill="#F6DED9"/>
+        </svg>
+        <svg class="absolute bottom-20 -left-24 w-80 h-80 opacity-60" viewBox="0 0 240 240" fill="none">
+            <path d="M198.2 61.5C223.4 98.7 224.8 150.2 197.5 186.1C170.2 222 114.2 242.3 69.8 225.4C25.4 208.5 -7.4 154.4 2.1 105.6C11.6 56.8 63.4 13.3 114.3 9.2C165.2 5.1 173 24.3 198.2 61.5Z" fill="#F6E9D0"/>
+        </svg>
+    </div>
+
+    <!-- Верхняя шапка с прогресс-баром и фирменной петлёй -->
+    <header id="appHeader" class="sticky top-0 z-30 bg-milk/92 backdrop-blur-md border-b border-dusty/45 transition-colors duration-300">
+        <div class="w-full h-1 bg-powder/60">
+            <div id="progressBar" class="h-full bg-plum transition-all duration-300" style="width: 8.33%;"></div>
+        </div>
+        <div class="px-5 py-3 flex items-center justify-between">
+            <button onclick="goToScreen(0)" class="flex items-center gap-2 text-left focus:outline-none active:opacity-75 transition">
+                <!-- Фирменная петля-опора AMC -->
+                <svg id="headerLoop" class="w-6 h-5 shrink-0" viewBox="0 0 40 28" fill="none">
+                    <path d="M4 22 C4 8, 15 8, 20 16 C25 24, 36 24, 36 10" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+                    <circle cx="20" cy="10" r="2.8" fill="#BC7868"/>
+                </svg>
+                <span id="headerBrand" class="font-extrabold text-[15px] tracking-tight text-plum transition-colors">AnnaMamaCare</span>
+            </button>
+
+            <div class="flex items-center gap-2">
+                <span id="saveIndicator" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-vanilla text-plum opacity-0 transition-opacity duration-300">
+                    Сохранено
+                </span>
+                <button id="menuBtn" onclick="toggleDrawer(true)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-powder/85 text-plum text-xs font-bold active:scale-95 transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/>
+                    </svg>
+                    <span>Оглавление</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Основная область контента -->
+    <main id="mainContent" class="flex-1 px-5 pt-5 pb-28 relative z-10">
+
+        <!-- ==================== ЭКРАН 1: ОБЛОЖКА ==================== -->
+        <section class="screen active justify-between" data-index="0">
+            <div class="text-center pt-1">
+                <div class="inline-flex items-center justify-center gap-2 mb-1">
+                    <svg class="w-7 h-5 text-plum" viewBox="0 0 40 28" fill="none">
+                        <path d="M4 22 C4 8, 15 8, 20 16 C25 24, 36 24, 36 10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                        <circle cx="20" cy="10" r="2.8" fill="#BC7868"/>
+                    </svg>
+                    <span class="text-plum font-extrabold text-[19px] tracking-tight">AnnaMamaCare</span>
+                </div>
+                <div class="w-24 h-[1px] bg-dusty mx-auto my-2"></div>
+                <p class="text-[12px] font-semibold text-terracotta tracking-wide">Забота, на которую можно опереться</p>
+            </div>
+
+            <!-- Центральная редакционная карточка обложки -->
+            <div class="my-5 bg-powder/70 rounded-[32px] px-6 py-8 text-center relative overflow-hidden border border-dusty/50 shadow-sm">
+                <div class="w-44 h-44 rounded-full bg-vanilla/70 blur-2xl absolute -top-12 -right-12 pointer-events-none"></div>
+                <div class="w-40 h-40 rounded-full bg-milk/70 blur-2xl absolute -bottom-12 -left-12 pointer-events-none"></div>
+
+                <div class="relative z-10">
+                    <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-milk text-plum text-xs font-bold mb-5 shadow-sm border border-dusty/30">
+                        <svg class="w-3.5 h-3.5 text-terracotta" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20 12v8a2 2 0 01-2 2H6a2 2 0 01-2-2v-8m16 0H4m16 0V8a2 2 0 00-2-2H6a2 2 0 00-2 2v4m8-6v16m0-16c-1.5-2.5-5-2.5-5 0s3.5 0 5 0zm0 0c1.5-2.5 5-2.5 5 0s-3.5 0-5 0z"/>
+                        </svg>
+                        Полезный гид для мам
+                    </span>
+
+                    <h1 class="text-[34px] leading-[1.1] font-extrabold text-plum mb-4 tracking-tight">
+                        Год начинается с тебя
+                    </h1>
+
+                    <p class="text-[16px] leading-[1.45] font-semibold text-graphite/90 max-w-[260px] mx-auto mb-5">
+                        новогодний гайд для той, которая уже всё смогла
+                    </p>
+
+                    <!-- Деликатная линия-опора -->
+                    <svg class="w-16 h-6 mx-auto text-terracotta/80 mb-2" viewBox="0 0 64 24" fill="none">
+                        <path d="M6 16 C18 4, 28 4, 32 12 C36 20, 46 20, 58 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                        <circle cx="32" cy="7" r="2.2" fill="#4F2031"/>
+                    </svg>
+
+                    <p class="font-hand text-[24px] text-terracotta leading-none">
+                        бережно и рядом
+                    </p>
+                </div>
+            </div>
+
+            <div class="space-y-3.5 pb-1">
+                <button onclick="nextScreen()" class="w-full py-4 px-6 rounded-full bg-plum text-milk font-extrabold text-[16px] shadow-md shadow-plum/20 active:scale-[0.98] transition">
+                    Открыть гайд
+                </button>
+                <p class="text-center text-xs leading-relaxed text-graphite/65 px-4">
+                    Все твои ответы сохраняются автоматически только на твоём телефоне
+                </p>
+            </div>
+        </section>
+
+        <!-- ==================== ЭКРАН 2: ВСТУПЛЕНИЕ (стр. 1) ==================== -->
+        <section class="screen justify-between" data-index="1">
+            <div>
+                <span class="inline-block px-3.5 py-1.5 rounded-full bg-powder text-plum text-[11px] font-extrabold tracking-widest uppercase mb-4">
+                    ВСТУПЛЕНИЕ
+                </span>
+                <h1 class="text-[27px] leading-[1.18] font-extrabold text-plum mb-5">
+                    Ты не только мама
+                </h1>
+
+                <div class="space-y-4 text-[16.5px] leading-[1.55] text-graphite">
+                    <p>Этот год был большим. В нём было много всего: и того, что ты планировала, и того, что случилось само. Ты прошла его до конца. Не идеально, не по сценарию, но прошла.</p>
+                    <p>И сейчас, в эти последние дни декабря, у тебя есть право немного выдохнуть.</p>
+                </div>
+
+                <!-- Акцентная карточка с линией-опорой -->
+                <div class="my-5 bg-vanilla/90 rounded-[22px] p-5 border border-dusty/45 shadow-sm">
+                    <svg class="w-12 h-4 text-terracotta mb-3" viewBox="0 0 48 16" fill="none">
+                        <path d="M2 12 C10 2, 18 2, 24 8 C30 14, 38 14, 46 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                        <circle cx="24" cy="4" r="2" fill="#4F2031"/>
+                    </svg>
+                    <p class="text-[16.5px] leading-[1.52] font-semibold text-plum">
+                        Ты не только мама. Ты женщина, у которой есть свои желания, своя усталость и своя радость. Этот гайд про тебя. Не про ребёнка, не про быт, не про то, как «надо». Про то, как тебе может стать чуть легче.
+                    </p>
+                </div>
+
+                <p class="text-[15.5px] leading-[1.5] text-graphite/85">
+                    Если какая-то страница не откликается, пропусти. Здесь нет правильного порядка.
+                </p>
+            </div>
+
+            <footer class="mt-8 pt-3.5 border-t border-dusty/45 flex items-center justify-between text-[11px] text-graphite/60">
+                <span>Анна Иванова · акушерка · консультант по ГВ</span>
+                <span class="font-bold text-plum/70">AnnaMamaCare · 1</span>
+            </footer>
+        </section>
+
+        <!-- ==================== ЭКРАН 3: 01 · РАЗРЕШЕНИЯ (стр. 2) ==================== -->
+        <section class="screen justify-between" data-index="2">
+            <div>
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <span class="inline-block px-3.5 py-1.5 rounded-full bg-powder text-plum text-[11px] font-extrabold tracking-widest uppercase">
+                        01 · РАЗРЕШЕНИЯ
+                    </span>
+                    <span id="permissionsCounter" class="text-xs font-bold text-terracotta bg-vanilla px-3 py-1 rounded-full border border-dusty/40">
+                        Выбрано: 0 из 10
+                    </span>
+                </div>
+
+                <h1 class="text-[26px] leading-[1.2] font-extrabold text-plum mb-3">
+                    10 разрешений на 2027 год
+                </h1>
+                <p class="text-[15.5px] leading-[1.5] text-graphite mb-5">
+                    Январь это не про рывок. Это про выдох. Вот десять разрешений, которые ты можешь себе дать уже сегодня.
+                </p>
+
+                <div id="permissionsList" class="space-y-2.5"></div>
+
+                <div class="mt-5 bg-powder/70 rounded-[18px] p-4 text-center border border-dusty/40">
+                    <p class="text-[15px] font-semibold text-plum">
+                        Выбери одно. Или ни одного. Как хочешь.
+                    </p>
+                </div>
+            </div>
+
+            <footer class="mt-8 pt-3.5 border-t border-dusty/45 flex items-center justify-between text-[11px] text-graphite/60">
+                <span>Анна Иванова · акушерка · консультант по ГВ</span>
+                <span class="font-bold text-plum/70">AnnaMamaCare · 2</span>
+            </footer>
+        </section>
+
+        <!-- ==================== ЭКРАН 4: 02 · РИТУАЛ (стр. 3) ==================== -->
+        <section class="screen justify-between" data-index="3">
+            <div>
+                <span class="inline-block px-3.5 py-1.5 rounded-full bg-powder text-plum text-[11px] font-extrabold tracking-widest uppercase mb-4">
+                    02 · РИТУАЛ
+                </span>
+                <h1 class="text-[25px] leading-[1.2] font-extrabold text-plum mb-4">
+                    Ритуал «Письмо себе в первый день января»
+                </h1>
+
+                <div class="space-y-3 text-[15.5px] leading-[1.5] text-graphite mb-5">
+                    <p>Это простой ритуал. Возьми лист бумаги или открой заметки в телефоне. Налей себе что-нибудь тёплое. И напиши себе: сегодняшней или той, которая будет читать это через год.</p>
+                    <p>Не нужно красиво. Не нужно много. Просто честно.</p>
+                </div>
+
+                <!-- Кликабельные вопросы-подсказки -->
+                <div class="bg-vanilla/85 rounded-[20px] p-4 mb-5 border border-dusty/45">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-terracotta mb-2.5">
+                        Вопросы, с которых можно начать (нажми, чтобы добавить):
+                    </p>
+                    <div id="promptChips" class="flex flex-col gap-2"></div>
+                </div>
+
+                <!-- Бумажная карточка для письма -->
+                <div class="bg-white rounded-[22px] p-5 border border-dusty/70 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="letterInput" class="text-[11px] font-extrabold uppercase tracking-wider text-terracotta">
+                            Моё письмо себе
+                        </label>
+                        <span class="font-hand text-[19px] text-terracotta">1 января</span>
+                    </div>
+                    <textarea
+                        id="letterInput"
+                        class="auto-grow w-full bg-transparent text-[15.5px] leading-[1.6] text-graphite placeholder-graphite/40 focus:outline-none"
+                        placeholder="Напиши письмо себе здесь..."
+                        oninput="handleAutoGrow(this); saveField('letter', this.value)"
+                    ></textarea>
+                </div>
+            </div>
+
+            <footer class="mt-8 pt-3.5 border-t border-dusty/45 flex items-center justify-between text-[11px] text-graphite/60">
+                <span>Анна Иванова · акушерка · консультант по ГВ</span>
+                <span class="font-bold text-plum/70">AnnaMamaCare · 3</span>
+            </footer>
+        </section>
+
+        <!-- ==================== ЭКРАН 5: 03 · ИТОГИ (стр. 4) ==================== -->
+        <section class="screen justify-between" data-index="4">
+            <div>
+                <span class="inline-block px-3.5 py-1.5 rounded-full bg-powder text-plum text-[11px] font-extrabold tracking-widest uppercase mb-4">
+                    03 · ИТОГИ
+                </span>
+                <h1 class="text-[26px] leading-[1.2] font-extrabold text-plum mb-3">
+                    Что я сделала за 2026 год
+                </h1>
+                <div class="space-y-2.5 text-[15.5px] leading-[1.5] text-graphite mb-5">
+                    <p>Это список не про ребёнка. Это список про тебя.</p>
+                    <p>Заполни его от руки, коротко, одним словом или фразой. Не обязательно вспоминать что-то большое. Достаточно того, что было.</p>
+                </div>
+
+                <!-- 8 пронумерованных активных строк -->
+                <div id="achievementsList" class="bg-white rounded-[22px] p-4 border border-dusty/70 shadow-sm space-y-2.5"></div>
+
+                <!-- Кликабельные чипы-подсказки -->
+                <div class="mt-4">
+                    <p class="text-[12.5px] font-semibold text-graphite/70 mb-2">
+                        Например (нажми, чтобы начать строку):
+                    </p>
+                    <div id="quickStartChips" class="flex flex-wrap gap-1.5"></div>
+                </div>
+            </div>
+
+            <footer class="mt-8 pt-3.5 border-t border-dusty/45 flex items-center justify-between text-[11px] text-graphite/60">
+                <span>Анна Иванова · акушерка · консультант по ГВ</span>
+                <span class="font-bold text-plum/70">AnnaMamaCare · 4</span>
+            </footer>
+        </section>
+
+        <!-- ==================== ЭКРАН 6: 04 · ЯНВАРЬ БЕЗ ВЫГОРАНИЯ (стр. 5) ==================== -->
+        <section class="screen justify-between" data-index="5">
+            <div>
+                <span class="inline-block px-3.5 py-1.5 rounded-full bg-powder text-plum text-[11px] font-extrabold tracking-widest uppercase mb-4">
+                    04 · ЯНВАРЬ БЕЗ ВЫГОРАНИЯ
+                </span>
+                <h1 class="text-[26px] leading-[1.2] font-extrabold text-plum mb-5">
+                    Январь без выгорания: 4 лайфхака
+                </h1>
+
+                <div id="lifehacksList" class="space-y-3.5"></div>
+            </div>
+
+            <footer class="mt-8 pt-3.5 border-t border-dusty/45 flex items-center justify-between text-[11px] text-graphite/60">
+                <span>Анна Иванова · акушерка · консультант по ГВ</span>
+                <span class="font-bold text-plum/70">AnnaMamaCare · 5</span>
+            </footer>
+        </section>
+
+        <!-- ==================== ЭКРАН 7: 05 · ПОДАРОК СЕБЕ (стр. 6) ==================== -->
+        <section class="screen justify-between" data-index="6">
+            <div>
+                <span class="inline-block px-3.5 py-1.5 rounded-full bg-powder text-plum text-[11px] font-extrabold tracking-widest uppercase mb-4">
+                    05 · ПОДАРОК СЕБЕ
+                </span>
+                <h1 class="text-[26px] leading-[1.2] font-extrabold text-plum mb-3">
+                    Мой новогодний подарок себе
+                </h1>
+                <p class="text-[15.5px] leading-[1.5] text-graphite mb-5">
+                    Подарки бывают разными. Не только те, что в коробке. Ответь себе на три вопроса, письменно или просто про себя.
+                </p>
+
+                <div class="space-y-3.5">
+                    <div class="bg-white rounded-[20px] p-4 border border-dusty/70 shadow-sm">
+                        <label for="gift1" class="block text-[15px] font-bold text-plum mb-2">
+                            Какой подарок я хочу себе сама?
+                        </label>
+                        <textarea
+                            id="gift1"
+                            rows="2"
+                            class="auto-grow w-full bg-milk/80 rounded-xl p-3 text-[15px] leading-[1.45] text-graphite placeholder-graphite/40 focus:outline-none focus:ring-2 focus:ring-dusty"
+                            style="min-height: 74px;"
+                            placeholder="Твой ответ..."
+                            oninput="handleAutoGrow(this); saveField('gift1', this.value)"
+                        ></textarea>
+                    </div>
+
+                    <div class="bg-white rounded-[20px] p-4 border border-dusty/70 shadow-sm">
+                        <label for="gift2" class="block text-[15px] font-bold text-plum mb-2">
+                            Что я могу себе позволить в январе 2027 года?
+                        </label>
+                        <textarea
+                            id="gift2"
+                            rows="2"
+                            class="auto-grow w-full bg-milk/80 rounded-xl p-3 text-[15px] leading-[1.45] text-graphite placeholder-graphite/40 focus:outline-none focus:ring-2 focus:ring-dusty"
+                            style="min-height: 74px;"
+                            placeholder="Твой ответ..."
+                            oninput="handleAutoGrow(this); saveField('gift2', this.value)"
+                        ></textarea>
+                    </div>
+
+                    <div class="bg-white rounded-[20px] p-4 border border-dusty/70 shadow-sm">
+                        <label for="gift3" class="block text-[15px] font-bold text-plum mb-2">
+                            Какая одна вещь сделает меня счастливее в 2027 году?
+                        </label>
+                        <textarea
+                            id="gift3"
+                            rows="2"
+                            class="auto-grow w-full bg-milk/80 rounded-xl p-3 text-[15px] leading-[1.45] text-graphite placeholder-graphite/40 focus:outline-none focus:ring-2 focus:ring-dusty"
+                            style="min-height: 74px;"
+                            placeholder="Твой ответ..."
+                            oninput="handleAutoGrow(this); saveField('gift3', this.value)"
+                        ></textarea>
+                    </div>
+                </div>
+
+                <div class="mt-5 bg-vanilla rounded-[18px] p-4 border border-dusty/40">
+                    <p class="text-[14.5px] leading-relaxed text-plum font-medium">
+                        Это может быть что-то маленькое. Чашка. Час тишины. Новая книга. Дорога домой без спешки.
+                    </p>
+                </div>
+            </div>
+
+            <footer class="mt-8 pt-3.5 border-t border-dusty/45 flex items-center justify-between text-[11px] text-graphite/60">
+                <span>Анна Иванова · акушерка · консультант по ГВ</span>
+                <span class="font-bold text-plum/70">AnnaMamaCare · 6</span>
+            </footer>
+        </section>
+
+        <!-- ==================== ЭКРАН 8: 06 · ВОССТАНОВЛЕНИЕ + ДЫШАЩИЙ ТАЙМЕР (стр. 7) ==================== -->
+        <section class="screen justify-between" data-index="7">
+            <div>
+                <span class="inline-block px-3.5 py-1.5 rounded-full bg-powder text-plum text-[11px] font-extrabold tracking-widest uppercase mb-4">
+                    06 · ВОССТАНОВЛЕНИЕ
+                </span>
+                <h1 class="text-[26px] leading-[1.2] font-extrabold text-plum mb-3">
+                    Зимний ритуал для восстановления
+                </h1>
+                <p class="text-[15.5px] leading-[1.5] text-graphite mb-4">
+                    Один простой ритуал. Не для красоты, не для «правильного» ухода. Просто чтобы вернуть себя себе.
+                </p>
+
+                <h2 class="text-[15.5px] font-bold text-plum mb-3">Как это сделать:</h2>
+                <!-- 5 интерактивных шагов -->
+                <div id="ritualStepsList" class="space-y-2 mb-6"></div>
+
+                <!-- Дышащий круговой таймер тишины 15:00 -->
+                <div class="bg-white rounded-[28px] p-6 text-center border border-dusty/60 shadow-sm mb-5 relative overflow-hidden">
+                    <p class="text-[11px] font-extrabold uppercase tracking-widest text-terracotta mb-3 relative z-10">
+                        Таймер тишины
+                    </p>
+
+                    <div class="relative w-48 h-48 mx-auto flex items-center justify-center mb-5">
+                        <!-- Пульсирующая дышащая аура -->
+                        <div id="breathingAura" class="absolute inset-4 rounded-full bg-powder/80 blur-md transition-all duration-700"></div>
+
+                        <!-- Круговой SVG прогресс-бар -->
+                        <svg class="w-48 h-48 -rotate-90 relative z-10" viewBox="0 0 180 180">
+                            <circle cx="90" cy="90" r="78" fill="#FBF8F4" stroke="#F6DED9" stroke-width="8"/>
+                            <circle id="timerRing" cx="90" cy="90" r="78" fill="none" stroke="#BC7868" stroke-width="8" stroke-linecap="round" stroke-dasharray="490.09" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.5s linear;"/>
+                        </svg>
+
+                        <!-- Цифры и подсказка дыхания -->
+                        <div class="absolute inset-0 flex flex-col items-center justify-center z-20">
+                            <div id="timerDisplay" class="text-[38px] font-extrabold text-plum tracking-tight tabular-nums leading-none">
+                                15:00
+                            </div>
+                            <div id="breathCue" class="font-hand text-[22px] text-terracotta mt-1 h-7">
+                                просто побудь
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-center gap-2.5 relative z-10">
+                        <button id="timerToggleBtn" onclick="toggleTimer()" class="flex-1 py-3.5 px-5 rounded-full bg-plum text-milk text-sm font-bold shadow-sm active:scale-95 transition">
+                            Начать 15 минут
+                        </button>
+                        <button onclick="resetTimer()" class="py-3.5 px-5 rounded-full bg-milk text-plum text-sm font-bold border border-dusty active:scale-95 transition">
+                            Сброс
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-vanilla rounded-[18px] p-4 border border-dusty/40">
+                    <p class="text-[15px] leading-[1.5] font-semibold text-plum">
+                        Пятнадцать минут ничего не делать это не лень. Это то, что нужно.
+                    </p>
+                </div>
+            </div>
+
+            <footer class="mt-8 pt-3.5 border-t border-dusty/45 flex items-center justify-between text-[11px] text-graphite/60">
+                <span>Анна Иванова · акушерка · консультант по ГВ</span>
+                <span class="font-bold text-plum/70">AnnaMamaCare · 7</span>
+            </footer>
+        </section>
+
+        <!-- ==================== ЭКРАН 9: 07 · ОДНО СЛОВО + ОТКРЫТКА ДЛЯ STORIES (стр. 8) ==================== -->
+        <section class="screen justify-between" data-index="8">
+            <div>
+                <span class="inline-block px-3.5 py-1.5 rounded-full bg-powder text-plum text-[11px] font-extrabold tracking-widest uppercase mb-4">
+                    07 · ОДНО СЛОВО
+                </span>
+                <h1 class="text-[26px] leading-[1.2] font-extrabold text-plum mb-3">
+                    Одно слово про 2026 год
+                </h1>
+
+                <label for="oneWordInput" class="block text-[15px] font-semibold text-graphite mb-2.5">
+                    Одно слово, которым я опишу 2026 год:
+                </label>
+                <div class="bg-white rounded-[20px] px-4 py-3.5 border-2 border-dusty/80 shadow-sm mb-5">
+                    <input
+                        id="oneWordInput"
+                        type="text"
+                        maxlength="28"
+                        class="w-full text-center text-[24px] font-extrabold text-plum placeholder-dusty bg-transparent focus:outline-none"
+                        placeholder="Впиши своё слово..."
+                        oninput="saveField('oneWord', this.value); updateStoryPreview()"
+                    >
+                </div>
+
+                <!-- Живое превью открытки для Stories -->
+                <div class="mb-5">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-terracotta">
+                            Твоя открытка для Stories
+                        </span>
+                        <!-- 3 цветовых темы карточки -->
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="setCardTheme('milk')" id="swatch-milk" title="Молочный" class="w-6 h-6 rounded-full bg-milk border-2 border-dusty transition transform active:scale-90"></button>
+                            <button type="button" onclick="setCardTheme('powder')" id="swatch-powder" title="Пудровый" class="w-6 h-6 rounded-full bg-powder border-2 border-dusty transition transform active:scale-90"></button>
+                            <button type="button" onclick="setCardTheme('plum')" id="swatch-plum" title="Сливовый" class="w-6 h-6 rounded-full bg-plum border-2 border-dusty transition transform active:scale-90"></button>
+                        </div>
+                    </div>
+
+                    <div id="storyPreviewCard" class="rounded-[26px] p-7 text-center relative overflow-hidden border border-dusty/60 shadow-sm transition-colors duration-300 bg-powder text-plum">
+                        <!-- Декоративные пятна внутри карточки -->
+                        <div class="w-32 h-32 rounded-full bg-vanilla/45 blur-xl absolute -top-10 -right-10 pointer-events-none"></div>
+                        <div class="w-28 h-28 rounded-full bg-milk/35 blur-xl absolute -bottom-10 -left-10 pointer-events-none"></div>
+
+                        <div class="relative z-10 py-3">
+                            <p id="previewSubtitle" class="text-[11px] font-bold uppercase tracking-[0.16em] opacity-75 mb-4">
+                                моё слово про 2026 год
+                            </p>
+                            <div id="previewWord" class="text-[32px] leading-[1.15] font-extrabold break-words min-h-[40px] mb-5">
+                                Тепло
+                            </div>
+                            <!-- Тонкая линия-опора -->
+                            <svg id="previewLine" class="w-16 h-5 mx-auto mb-4 opacity-80" viewBox="0 0 64 20" fill="none">
+                                <path d="M4 14 C16 2, 26 2, 32 10 C38 18, 48 18, 60 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                <circle cx="32" cy="5" r="2.2" fill="#BC7868"/>
+                            </svg>
+                            <p class="text-[11px] font-bold tracking-widest opacity-70">
+                                @annamamacare
+                            </p>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="downloadStoryPng()" class="mt-3 w-full py-3.5 px-5 rounded-full bg-plum text-milk text-sm font-bold flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/>
+                        </svg>
+                        <span>Сохранить картинку для Stories (PNG)</span>
+                    </button>
+                </div>
+
+                <!-- Поле "Почему именно оно" -->
+                <label for="oneWordWhy" class="block text-[15px] font-bold text-plum mb-2">
+                    Почему именно оно:
+                </label>
+                <div class="bg-white rounded-[20px] p-4 border border-dusty/70 shadow-sm">
+                    <textarea
+                        id="oneWordWhy"
+                        class="auto-grow w-full bg-transparent text-[15.5px] leading-[1.55] text-graphite placeholder-graphite/40 focus:outline-none"
+                        placeholder="Напиши пару мыслей, почему пришло именно это слово..."
+                        oninput="handleAutoGrow(this); saveField('oneWordWhy', this.value)"
+                    ></textarea>
+                </div>
+            </div>
+
+            <footer class="mt-8 pt-3.5 border-t border-dusty/45 flex items-center justify-between text-[11px] text-graphite/60">
+                <span>Анна Иванова · акушерка · консультант по ГВ</span>
+                <span class="font-bold text-plum/70">AnnaMamaCare · 8</span>
+            </footer>
+        </section>
+
+        <!-- ==================== ЭКРАН 10: ПИСЬМО-ПОДДЕРЖКА (стр. 9) ==================== -->
+        <section class="screen justify-between" data-index="9">
+            <div>
+                <span class="inline-block px-3.5 py-1.5 rounded-full bg-powder text-plum text-[11px] font-extrabold tracking-widest uppercase mb-4">
+                    ПИСЬМО ОТ АВТОРА
+                </span>
+
+                <div class="bg-white rounded-[26px] p-6 border border-dusty/70 border-l-4 border-l-terracotta shadow-sm relative">
+                    <!-- Медальон монограммы AMC -->
+                    <div class="flex items-center gap-3 mb-5 pb-4 border-b border-powder">
+                        <div class="w-12 h-12 rounded-full bg-powder/80 flex items-center justify-center shrink-0 border border-dusty/50">
+                            <svg class="w-7 h-5 text-plum" viewBox="0 0 40 28" fill="none">
+                                <path d="M4 22 C4 8, 15 8, 20 16 C25 24, 36 24, 36 10" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+                                <circle cx="20" cy="10" r="2.8" fill="#BC7868"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-[20px] leading-[1.2] font-extrabold text-plum">
+                                Письмо-поддержка от автора
+                            </h1>
+                            <p class="text-xs font-semibold text-terracotta mt-0.5">AnnaMamaCare</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4 text-[16px] leading-[1.58] text-graphite">
+                        <p>Я помню, какой путь ты прошла. Я видела тебя в работе и знаю, сколько ты вложила: сил, времени, себя. Этот год был непростым. В нём было много решений, которые нужно было принимать быстро, и много дней, которые нужно было просто прожить.</p>
+                        <p class="font-bold text-plum">И ты справилась. По-своему.</p>
+                        <p>В новом году я желаю тебе тишины. И лёгкости. И разрешения быть не только мамой.</p>
+                        <p>Спасибо, что была со мной в этом году. Я рядом.</p>
+                    </div>
+
+                    <div class="mt-6 pt-4 border-t border-powder">
+                        <p class="font-hand text-[26px] leading-tight text-terracotta">
+                            С теплом и заботой,
+                        </p>
+                        <p class="font-hand text-[32px] leading-tight text-plum font-semibold">
+                            Анна Иванова
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="mt-8 pt-3.5 border-t border-dusty/45 flex items-center justify-between text-[11px] text-graphite/60">
+                <span>Анна Иванова · акушерка · консультант по ГВ</span>
+                <span class="font-bold text-plum/70">AnnaMamaCare · 9</span>
+            </footer>
+        </section>
+
+        <!-- ==================== ЭКРАН 11: ФИНАЛ + ЛИЧНАЯ СВОДКА (стр. 10) ==================== -->
+        <section class="screen justify-between" data-index="10">
+            <div>
+                <div class="text-center pt-2 mb-6">
+                    <span class="inline-block px-3.5 py-1.5 rounded-full bg-powder text-plum text-[11px] font-extrabold tracking-widest uppercase mb-5">
+                        ФИНАЛ
+                    </span>
+
+                    <h1 class="text-[28px] leading-[1.2] font-extrabold text-plum mb-4">
+                        Год начинается с тебя.<br>
+                        Ты справилась.<br>
+                        Я рядом.
+                    </h1>
+
+                    <div class="bg-powder/75 rounded-[20px] p-4 border border-dusty/50">
+                        <p class="text-[15.5px] leading-[1.5] font-semibold text-plum">
+                            Этот гайд подарок. Сохрани его и перечитай 31 декабря 2027 года.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Карточка личной сводки -->
+                <div class="bg-vanilla/85 rounded-[22px] p-5 border border-dusty/50 mb-5">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-terracotta mb-3">
+                        Твоя личная сводка
+                    </p>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <div class="bg-milk rounded-2xl p-3.5 border border-dusty/40 text-center">
+                            <div id="statPermissions" class="text-[24px] font-extrabold text-plum leading-none">0 / 10</div>
+                            <div class="text-[11.5px] font-semibold text-graphite/75 mt-1">разрешений</div>
+                        </div>
+                        <div class="bg-milk rounded-2xl p-3.5 border border-dusty/40 text-center">
+                            <div id="statAchievements" class="text-[24px] font-extrabold text-plum leading-none">0 / 8</div>
+                            <div class="text-[11.5px] font-semibold text-graphite/75 mt-1">итогов 2026</div>
+                        </div>
+                    </div>
+                    <div class="bg-milk rounded-2xl p-3.5 border border-dusty/40 text-center">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-terracotta">Главное слово 2026 года</div>
+                        <div id="statOneWord" class="text-[20px] font-extrabold text-plum mt-0.5 truncate">пока не вписано</div>
+                    </div>
+                </div>
+
+                <!-- Кнопки экспорта и очистки -->
+                <div class="bg-white rounded-[22px] p-5 border border-dusty/70 shadow-sm space-y-2.5">
+                    <button onclick="copyAllAnswers()" class="w-full py-3.5 px-5 rounded-full bg-plum text-milk text-sm font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                        </svg>
+                        <span>Скопировать все записи</span>
+                    </button>
+                    <button onclick="downloadAnswersTxt()" class="w-full py-3.5 px-5 rounded-full bg-vanilla text-plum text-sm font-bold border border-dusty/60 flex items-center justify-center gap-2 active:scale-[0.98] transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/>
+                        </svg>
+                        <span>Скачать мои записи (.txt)</span>
+                    </button>
+                    <button onclick="toggleClearModal(true)" class="w-full py-2.5 px-4 rounded-full text-xs font-bold text-terracotta hover:bg-powder/40 transition">
+                        Очистить все записи
+                    </button>
+                </div>
+            </div>
+
+            <footer class="mt-8 pt-3.5 border-t border-dusty/45 flex items-center justify-between text-[11px] text-graphite/60">
+                <span>Анна Иванова · акушерка · консультант по ГВ</span>
+                <span class="font-bold text-plum/70">AnnaMamaCare · 10</span>
+            </footer>
+        </section>
+
+        <!-- ==================== ЭКРАН 12: ТЁМНАЯ СТРАНИЦА КОНТАКТОВ (стр. 11) ==================== -->
+        <section class="screen justify-between" data-index="11">
+            <div class="text-milk pt-2">
+                <!-- Инвертированный логотип -->
+                <div class="inline-flex items-center gap-2.5 mb-6">
+                    <svg class="w-7 h-5 text-milk" viewBox="0 0 40 28" fill="none">
+                        <path d="M4 22 C4 8, 15 8, 20 16 C25 24, 36 24, 36 10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                        <circle cx="20" cy="10" r="2.8" fill="#E8BBB8"/>
+                    </svg>
+                    <span class="text-xs font-extrabold tracking-[0.18em] uppercase text-powder">
+                        ANNAMAMACARE
+                    </span>
+                </div>
+
+                <h1 class="text-[26px] leading-[1.2] font-extrabold text-milk mb-3">
+                    Записаться на консультацию по послеродовому восстановлению
+                </h1>
+                <p class="font-hand text-[24px] text-dusty mb-6">
+                    Я рядом, чтобы помочь разобраться
+                </p>
+
+                <!-- Кликабельные контакты -->
+                <div class="bg-milk/10 border border-powder/25 rounded-[20px] p-4 mb-5 space-y-3">
+                    <a href="tel:+79098094234" class="flex items-center justify-between text-[15px] active:opacity-80">
+                        <span class="text-dusty">Телефон:</span>
+                        <span class="font-bold text-milk underline underline-offset-4">+7 909 809-42-34</span>
+                    </a>
+                    <div class="h-[1px] bg-powder/15"></div>
+                    <a href="https://www.instagram.com/annamamacare/" target="_blank" rel="noopener" class="flex items-center justify-between text-[15px] active:opacity-80">
+                        <span class="text-dusty">Instagram:</span>
+                        <span class="font-bold text-milk underline underline-offset-4">@annamamacare</span>
+                    </a>
+                </div>
+
+                <!-- Кнопки-пилюли -->
+                <div class="space-y-3 mb-6">
+                    <a href="https://wa.me/79098094234" target="_blank" rel="noopener" class="block w-full py-4 px-5 rounded-full bg-powder text-plum text-center font-extrabold text-[15px] shadow-md active:scale-[0.98] transition">
+                        Написать в WhatsApp
+                    </a>
+                    <a href="https://max.ru/u/79098094234" target="_blank" rel="noopener" class="block w-full py-4 px-5 rounded-full bg-vanilla text-plum text-center font-extrabold text-[15px] shadow-md active:scale-[0.98] transition">
+                        Написать в MAX
+                    </a>
+                </div>
+
+                <!-- Дисклеймер -->
+                <div class="bg-milk/6 border border-powder/15 rounded-[16px] p-4 mb-5">
+                    <p class="text-[12px] leading-relaxed text-dusty/90">
+                        Материал носит информационный характер, не заменяет индивидуальную консультацию и не предназначен для самостоятельной диагностики или лечения.
+                    </p>
+                </div>
+
+                <button onclick="goToScreen(0)" class="w-full py-3 px-4 rounded-full border border-powder/35 text-powder text-sm font-bold active:scale-95 transition">
+                    Вернуться к началу
+                </button>
+            </div>
+
+            <footer class="mt-8 pt-3.5 border-t border-powder/20 flex items-center justify-between text-[11px] text-dusty/80">
+                <span>Анна Иванова · акушерка · консультант по ГВ</span>
+                <span class="font-bold text-powder">AnnaMamaCare · 11</span>
+            </footer>
+        </section>
+
+    </main>
+
+    <!-- Фиксированная нижняя панель навигации -->
+    <nav id="bottomNav" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-30 bg-milk/95 backdrop-blur-md border-t border-dusty/45 px-5 py-3 flex items-center justify-between transition-colors duration-300">
+        <button id="prevBtn" onclick="prevScreen()" class="px-4 py-2.5 rounded-full text-sm font-bold text-plum bg-powder/75 active:scale-95 transition disabled:opacity-35 disabled:pointer-events-none">
+            ← Назад
+        </button>
+
+        <span id="pageIndicator" class="text-xs font-extrabold tracking-wider text-terracotta">
+            Обложка
+        </span>
+
+        <button id="nextBtn" onclick="nextScreen()" class="px-5 py-2.5 rounded-full text-sm font-bold bg-plum text-milk active:scale-95 transition disabled:opacity-35 disabled:pointer-events-none">
+            Далее →
+        </button>
+    </nav>
+
+    <!-- Выдвижное меню-шторка «Оглавление» -->
+    <div id="drawerBackdrop" onclick="if(event.target===this) toggleDrawer(false)" class="drawer-backdrop fixed inset-0 z-50 bg-plum/45 backdrop-blur-[2px] flex justify-end">
+        <div class="drawer-panel w-[86%] max-w-[340px] h-full bg-milk flex flex-col shadow-2xl">
+            <div class="px-5 py-4 border-b border-dusty/45 flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-extrabold uppercase tracking-widest text-terracotta">Оглавление</p>
+                    <p class="text-sm font-extrabold text-plum">Год начинается с тебя</p>
+                </div>
+                <button onclick="toggleDrawer(false)" class="w-9 h-9 rounded-full bg-powder/80 text-plum flex items-center justify-center font-bold active:scale-95">
+                    ✕
+                </button>
+            </div>
+            <div id="tocList" class="flex-1 overflow-y-auto p-4 space-y-1.5 no-scrollbar"></div>
+            <div class="p-4 border-t border-dusty/40 text-center">
+                <p class="text-[11px] text-graphite/60">Здесь нет правильного порядка. Выбирай то, что откликается.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Кастомное модальное окно подтверждения очистки (без alert/confirm) -->
+    <div id="clearModalBackdrop" onclick="if(event.target===this) toggleClearModal(false)" class="modal-backdrop fixed inset-0 z-50 bg-plum/50 backdrop-blur-[2px] flex items-center justify-center p-5">
+        <div class="modal-card w-full max-w-[340px] bg-milk rounded-[26px] p-6 border border-dusty/60 shadow-2xl text-center">
+            <h3 class="text-[18px] font-extrabold text-plum mb-2">Очистить все записи?</h3>
+            <p class="text-[14px] leading-relaxed text-graphite/80 mb-5">
+                Все твои ответы, отмеченные разрешения и слово года будут удалены с этого устройства.
+            </p>
+            <div class="flex gap-2.5">
+                <button onclick="toggleClearModal(false)" class="flex-1 py-3 px-4 rounded-full bg-powder text-plum text-sm font-bold active:scale-95 transition">
+                    Отмена
+                </button>
+                <button onclick="confirmClearAll()" class="flex-1 py-3 px-4 rounded-full bg-plum text-milk text-sm font-bold active:scale-95 transition">
+                    Очистить
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Тост-уведомление -->
+    <div id="toast" class="toast fixed bottom-20 left-1/2 z-50 bg-plum text-milk text-xs font-bold px-5 py-3 rounded-full shadow-lg whitespace-nowrap">
+        Сохранено
+    </div>
+
+</div>
+
+<script>
+    // ==================== ДАННЫЕ ГАЙДА ====================
+    const STORAGE_KEY = 'annamamacare_guide_2027_v2';
+
+    const TOC_ITEMS = [
+        { num: 'ОБЛ', title: 'Обложка' },
+        { num: '1', title: 'Ты не только мама' },
+        { num: '2', title: '10 разрешений на 2027 год' },
+        { num: '3', title: 'Письмо себе в первый день января' },
+        { num: '4', title: 'Что я сделала за 2026 год' },
+        { num: '5', title: 'Январь без выгорания: 4 лайфхака' },
+        { num: '6', title: 'Мой новогодний подарок себе' },
+        { num: '7', title: 'Зимний ритуал для восстановления' },
+        { num: '8', title: 'Одно слово про 2026 год' },
+        { num: '9', title: 'Письмо-поддержка от автора' },
+        { num: '10', title: 'Финал и мои записи' },
+        { num: '11', title: 'Контакты и запись' }
+    ];
+
+    const PERMISSIONS = [
+        'Разреши себе не начинать новую жизнь с 1 января.',
+        'Разреши себе не быть идеальной хозяйкой.',
+        'Разреши себе сказать «нет» на просьбы, которые не по силам или не хочется выполнять.',
+        'Разреши себе начать год с себя, а не с чужих ожиданий.',
+        'Разреши себе делать одно дело за раз.',
+        'Разреши себе отдыхать без чувства вины.',
+        'Разреши себе не сравнивать себя с другими мамами.',
+        'Разреши себе не объяснять свои решения.',
+        'Разреши себе не устраивать праздник для всех.',
+        'Разреши себе жить так, как подходит тебе, а не как «принято».'
+    ];
+
+    const LETTER_PROMPTS = [
+        'Что я хочу оставить в 2026 году?',
+        'Какие три вещи я больше не буду делать в 2027 году?',
+        'Каким я хочу видеть 2027 год?',
+        'Что я хочу себе пожелать в новом году?'
+    ];
+
+    const QUICK_STARTS = [
+        'научилась ',
+        'справилась с ',
+        'решилась на ',
+        'перестала ',
+        'начала '
+    ];
+
+    const LIFEHACKS = [
+        {
+            title: '1. Меню из трёх блюд, а не из пятнадцати.',
+            text: 'Праздник не измеряется количеством салатов. Три блюда это тоже праздник. И это меньше усталости.'
+        },
+        {
+            title: '2. Правило «одна ёлка, одна гирлянда».',
+            text: 'Не нужно украшать всё. Достаточно одного места, которое радует глаз.'
+        },
+        {
+            title: '3. Один день в январе, «день тишины».',
+            text: 'Без гостей. Без планов. Без «надо». Только вы. Заранее предупреди родственников, что в этот день вы не принимаете.'
+        },
+        {
+            title: '4. Договорись о границах заранее.',
+            text: 'Скажи близким, как вы будете отмечать январь. Это снимает напряжение и тебе, и им.'
+        }
+    ];
+
+    const RITUAL_STEPS = [
+        'Выбери 15 минут, когда тебя никто не трогает.',
+        'Налей что-нибудь тёплое: чай, какао, просто горячую воду с лимоном.',
+        'Убери телефон в другую комнату.',
+        'Завернись в плед или прими ванну.',
+        'Ничего не делай. Просто побудь.'
+    ];
+
+    // ==================== СОСТОЯНИЕ И ХРАНИЛИЩЕ ====================
+    let currentScreen = 0;
+    const totalScreens = 12;
+
+    function getDefaultState() {
+        return {
+            permissions: [],
+            letter: '',
+            achievements: ['', '', '', '', '', '', '', ''],
+            lifehacks: [],
+            gift1: '',
+            gift2: '',
+            gift3: '',
+            ritualSteps: [],
+            oneWord: '',
+            oneWordWhy: '',
+            cardTheme: 'powder'
+        };
+    }
+
+    let state = getDefaultState();
+    let saveTimeout = null;
+
+    function loadState() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                state = Object.assign(getDefaultState(), parsed);
+                if (!Array.isArray(state.achievements) || state.achievements.length !== 8) {
+                    state.achievements = ['', '', '', '', '', '', '', ''];
+                }
+            }
+        } catch (e) {
+            console.warn('Не удалось загрузить состояние:', e);
+        }
+    }
+
+    function persistState() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            showSaveIndicator();
+            updateSummaryStats();
+        } catch (e) {
+            console.warn('Не удалось сохранить состояние:', e);
+        }
+    }
+
+    function showSaveIndicator() {
+        const el = document.getElementById('saveIndicator');
+        if (!el) return;
+        el.style.opacity = '1';
+        clearTimeout(saveTimeout);
+        saveTimeout = setTimeout(() => {
+            el.style.opacity = '0';
+        }, 1600);
+    }
+
+    function saveField(key, value) {
+        state[key] = value;
+        persistState();
+    }
+
+    // ==================== РЕНДЕР ИНТЕРАКТИВНЫХ КОМПОНЕНТОВ ====================
+    function renderPermissions() {
+        const container = document.getElementById('permissionsList');
+        container.innerHTML = '';
+
+        PERMISSIONS.forEach((text, idx) => {
+            const checked = state.permissions.includes(idx);
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.onclick = () => togglePermission(idx);
+            card.className = `w-full text-left p-3.5 rounded-[18px] border transition-all duration-200 flex items-start gap-3 active:scale-[0.99] ${
+                checked
+                    ? 'bg-powder/85 border-terracotta/60 shadow-sm'
+                    : 'bg-white border-dusty/60'
+            }`;
+
+            card.innerHTML = `
+                <span class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-xs font-extrabold transition-all duration-200 ${
+                    checked ? 'bg-plum text-milk scale-105' : 'bg-powder text-plum'
+                }">
+                    ${checked ? '✓' : (idx + 1)}
+                </span>
+                <span class="text-[15px] leading-[1.45] ${checked ? 'text-plum font-semibold' : 'text-graphite'}">
+                    ${text}
+                </span>
+            `;
+            container.appendChild(card);
+        });
+
+        document.getElementById('permissionsCounter').textContent = `Выбрано: ${state.permissions.length} из 10`;
+    }
+
+    function togglePermission(idx) {
+        if (state.permissions.includes(idx)) {
+            state.permissions = state.permissions.filter(i => i !== idx);
+        } else {
+            state.permissions.push(idx);
+        }
+        persistState();
+        renderPermissions();
+    }
+
+    function renderPromptChips() {
+        const container = document.getElementById('promptChips');
+        container.innerHTML = '';
+        LETTER_PROMPTS.forEach(q => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.onclick = () => insertPromptIntoLetter(q);
+            btn.className = 'w-full text-left px-3.5 py-2.5 rounded-xl bg-milk/90 border border-dusty/50 text-[14px] font-semibold text-plum flex items-center justify-between gap-2 active:scale-[0.99] transition';
+            btn.innerHTML = `<span>${q}</span><span class="text-terracotta font-extrabold text-base leading-none">+</span>`;
+            container.appendChild(btn);
+        });
+    }
+
+    function insertPromptIntoLetter(question) {
+        const textarea = document.getElementById('letterInput');
+        const current = textarea.value.trim();
+        const prefix = current ? current + '\n\n' : '';
+        textarea.value = prefix + question + '\n';
+        handleAutoGrow(textarea);
+        saveField('letter', textarea.value);
+        textarea.focus();
+    }
+
+    function renderAchievements() {
+        const container = document.getElementById('achievementsList');
+        container.innerHTML = '';
+
+        for (let i = 0; i < 8; i++) {
+            const val = state.achievements[i] || '';
+            const filled = val.trim().length > 0;
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-3 pb-2 border-b border-dusty/40 last:border-b-0 last:pb-0';
+            row.innerHTML = `
+                <span id="achBadge-${i}" class="w-7 h-7 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 transition-colors ${
+                    filled ? 'bg-terracotta text-milk' : 'bg-powder text-plum'
+                }">
+                    ${i + 1}
+                </span>
+                <input
+                    id="achInput-${i}"
+                    type="text"
+                    value="${escapeHtml(val)}"
+                    placeholder="Запиши сюда..."
+                    class="w-full bg-transparent text-[15.5px] text-graphite placeholder-graphite/35 focus:outline-none py-1"
+                    oninput="saveAchievement(${i}, this.value)"
+                >
+            `;
+            container.appendChild(row);
+        }
+    }
+
+    function saveAchievement(index, value) {
+        state.achievements[index] = value;
+        const badge = document.getElementById(`achBadge-${index}`);
+        if (badge) {
+            const filled = value.trim().length > 0;
+            badge.className = `w-7 h-7 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 transition-colors ${
+                filled ? 'bg-terracotta text-milk' : 'bg-powder text-plum'
+            }`;
+        }
+        persistState();
+    }
+
+    function renderQuickStartChips() {
+        const container = document.getElementById('quickStartChips');
+        container.innerHTML = '';
+        QUICK_STARTS.forEach(phrase => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.onclick = () => prefillAchievement(phrase);
+            btn.className = 'px-3 py-1.5 rounded-full bg-vanilla text-plum text-xs font-bold border border-dusty/50 active:scale-95 transition';
+            btn.textContent = phrase.trim() + '…';
+            container.appendChild(btn);
+        });
+    }
+
+    function prefillAchievement(phrase) {
+        let targetIdx = state.achievements.findIndex(v => !v || !v.trim());
+        if (targetIdx === -1) targetIdx = 7;
+        const input = document.getElementById(`achInput-${targetIdx}`);
+        if (input) {
+            input.value = phrase;
+            saveAchievement(targetIdx, phrase);
+            input.focus();
+        }
+    }
+
+    function renderLifehacks() {
+        const container = document.getElementById('lifehacksList');
+        container.innerHTML = '';
+
+        LIFEHACKS.forEach((item, idx) => {
+            const saved = state.lifehacks.includes(idx);
+            const card = document.createElement('div');
+            card.className = `rounded-[20px] p-4 border border-l-4 transition-all ${
+                saved
+                    ? 'bg-vanilla/90 border-terracotta/50 border-l-plum shadow-sm'
+                    : 'bg-white border-dusty/65 border-l-terracotta'
+            }`;
+            card.innerHTML = `
+                <h2 class="text-[16px] font-extrabold text-plum mb-1.5">${item.title}</h2>
+                <p class="text-[15px] leading-[1.5] text-graphite mb-3">${item.text}</p>
+                <button type="button" onclick="toggleLifehack(${idx})" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition active:scale-95 ${
+                    saved ? 'bg-plum text-milk' : 'bg-powder/85 text-plum'
+                }">
+                    <span>${saved ? '✓ Беру с собой' : '+ Взять с собой'}</span>
+                </button>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    function toggleLifehack(idx) {
+        if (state.lifehacks.includes(idx)) {
+            state.lifehacks = state.lifehacks.filter(i => i !== idx);
+        } else {
+            state.lifehacks.push(idx);
+        }
+        persistState();
+        renderLifehacks();
+    }
+
+    function renderRitualSteps() {
+        const container = document.getElementById('ritualStepsList');
+        container.innerHTML = '';
+
+        RITUAL_STEPS.forEach((step, idx) => {
+            const done = state.ritualSteps.includes(idx);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.onclick = () => toggleRitualStep(idx);
+            btn.className = `w-full text-left p-3 rounded-[16px] border transition flex items-start gap-3 active:scale-[0.99] ${
+                done
+                    ? 'bg-powder/70 border-terracotta/50'
+                    : 'bg-white/90 border-dusty/50'
+            }`;
+            btn.innerHTML = `
+                <span class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-xs font-extrabold transition ${
+                    done ? 'bg-terracotta text-milk' : 'bg-powder text-plum'
+                }">
+                    ${done ? '✓' : (idx + 1)}
+                </span>
+                <span class="text-[14.5px] leading-[1.45] ${done ? 'text-plum/75 line-through' : 'text-graphite'}">
+                    ${step}
+                </span>
+            `;
+            container.appendChild(btn);
+        });
+    }
+
+    function toggleRitualStep(idx) {
+        if (state.ritualSteps.includes(idx)) {
+            state.ritualSteps = state.ritualSteps.filter(i => i !== idx);
+        } else {
+            state.ritualSteps.push(idx);
+        }
+        persistState();
+        renderRitualSteps();
+    }
+
+    // ==================== ОТКРЫТКА "ОДНО СЛОВО" + PNG ДЛЯ STORIES ====================
+    const CARD_THEMES = {
+        milk: {
+            bgClass: 'bg-milk text-plum',
+            bgHex: '#FBF8F4',
+            blob1: '#F6DED9',
+            blob2: '#F6E9D0',
+            textHex: '#4F2031',
+            subHex: '#BC7868',
+            lineHex: '#BC7868'
+        },
+        powder: {
+            bgClass: 'bg-powder text-plum',
+            bgHex: '#F6DED9',
+            blob1: '#F6E9D0',
+            blob2: '#FBF8F4',
+            textHex: '#4F2031',
+            subHex: '#4F2031',
+            lineHex: '#BC7868'
+        },
+        plum: {
+            bgClass: 'bg-plum text-milk',
+            bgHex: '#4F2031',
+            blob1: '#632B3F',
+            blob2: '#3D1725',
+            textHex: '#FBF8F4',
+            subHex: '#E8BBB8',
+            lineHex: '#E8BBB8'
+        }
+    };
+
+    function setCardTheme(themeKey) {
+        if (!CARD_THEMES[themeKey]) return;
+        state.cardTheme = themeKey;
+        persistState();
+        updateStoryPreview();
+    }
+
+    function updateStoryPreview() {
+        const themeKey = state.cardTheme || 'powder';
+        const theme = CARD_THEMES[themeKey];
+        const card = document.getElementById('storyPreviewCard');
+        const wordEl = document.getElementById('previewWord');
+
+        card.className = `rounded-[26px] p-7 text-center relative overflow-hidden border border-dusty/60 shadow-sm transition-colors duration-300 ${theme.bgClass}`;
+        wordEl.textContent = (state.oneWord && state.oneWord.trim()) ? state.oneWord.trim() : 'Тепло';
+
+        ['milk', 'powder', 'plum'].forEach(k => {
+            const sw = document.getElementById(`swatch-${k}`);
+            if (sw) {
+                sw.className = `w-6 h-6 rounded-full bg-${k} transition transform active:scale-90 ${
+                    k === themeKey ? 'ring-2 ring-offset-2 ring-plum scale-110' : 'border border-dusty'
+                }`;
+            }
+        });
+    }
+
+    function downloadStoryPng() {
+        const word = (state.oneWord && state.oneWord.trim()) ? state.oneWord.trim() : 'Тепло';
+        const theme = CARD_THEMES[state.cardTheme || 'powder'];
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 1080;
+        canvas.height = 1920;
+        const ctx = canvas.getContext('2d');
+
+        // Фон
+        ctx.fillStyle = theme.bgHex;
+        ctx.fillRect(0, 0, 1080, 1920);
+
+        // Мягкие органические пятна
+        ctx.save();
+        ctx.globalAlpha = 0.65;
+        ctx.fillStyle = theme.blob1;
+        ctx.beginPath();
+        ctx.arc(920, 260, 380, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = theme.blob2;
+        ctx.beginPath();
+        ctx.arc(140, 1660, 420, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Верхний словесный знак
+        ctx.fillStyle = theme.subHex;
+        ctx.font = '800 34px Manrope, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('ANNAMAMACARE', 540, 230);
+
+        // Подзаголовок
+        ctx.fillStyle = theme.subHex;
+        ctx.globalAlpha = 0.85;
+        ctx.font = '700 34px Manrope, sans-serif';
+        ctx.fillText('МОЁ СЛОВО ПРО 2026 ГОД', 540, 740);
+        ctx.globalAlpha = 1;
+
+        // Главное слово (автоподбор размера)
+        ctx.fillStyle = theme.textHex;
+        let fontSize = 136;
+        ctx.font = `800 ${fontSize}px Manrope, sans-serif`;
+        while (ctx.measureText(word).width > 900 && fontSize > 58) {
+            fontSize -= 6;
+            ctx.font = `800 ${fontSize}px Manrope, sans-serif`;
+        }
+        ctx.fillText(word, 540, 950);
+
+        // Тонкая линия-опора (петля)
+        ctx.strokeStyle = theme.lineHex;
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(410, 1110);
+        ctx.bezierCurveTo(465, 1050, 515, 1050, 540, 1095);
+        ctx.bezierCurveTo(565, 1140, 615, 1140, 670, 1075);
+        ctx.stroke();
+
+        ctx.fillStyle = '#BC7868';
+        ctx.beginPath();
+        ctx.arc(540, 1068, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Рукописный акцент
+        ctx.fillStyle = theme.subHex;
+        ctx.font = '600 62px Caveat, cursive';
+        ctx.fillText('год начинается с тебя', 540, 1270);
+
+        // Нижняя подпись
+        ctx.fillStyle = theme.subHex;
+        ctx.globalAlpha = 0.8;
+        ctx.font = '700 32px Manrope, sans-serif';
+        ctx.fillText('@annamamacare', 540, 1740);
+        ctx.globalAlpha = 1;
+
+        // Скачивание PNG
+        try {
+            const link = document.createElement('a');
+            link.download = `Moje_slovo_2026_AnnaMamaCare.png`;
+            link.href = canvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Открытка для Stories сохранена (PNG)');
+        } catch (e) {
+            showToast('Не удалось сохранить картинку');
+        }
+    }
+
+    // ==================== ДЫШАЩИЙ ТАЙМЕР ТИШИНЫ (15:00) ====================
+    const TOTAL_TIMER_SEC = 15 * 60;
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 78; // 490.09
+    let timerSeconds = TOTAL_TIMER_SEC;
+    let timerInterval = null;
+    let breathPhaseCounter = 0;
+
+    function updateTimerUI() {
+        const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+        const secs = String(timerSeconds % 60).padStart(2, '0');
+        document.getElementById('timerDisplay').textContent = `${mins}:${secs}`;
+
+        const progress = timerSeconds / TOTAL_TIMER_SEC;
+        const offset = RING_CIRCUMFERENCE * (1 - progress);
+        document.getElementById('timerRing').style.strokeDashoffset = offset.toFixed(2);
+
+        const btn = document.getElementById('timerToggleBtn');
+        const aura = document.getElementById('breathingAura');
+        const cue = document.getElementById('breathCue');
+
+        if (timerInterval) {
+            btn.textContent = 'Пауза';
+            aura.classList.add('breathing-active');
+            cue.textContent = (Math.floor(breathPhaseCounter / 4) % 2 === 0) ? 'Вдох...' : 'Выдох...';
+        } else {
+            aura.classList.remove('breathing-active');
+            if (timerSeconds === 0) {
+                btn.textContent = 'Начать заново';
+                cue.textContent = 'ты молодец';
+            } else if (timerSeconds < TOTAL_TIMER_SEC) {
+                btn.textContent = 'Продолжить';
+                cue.textContent = 'на паузе';
+            } else {
+                btn.textContent = 'Начать 15 минут';
+                cue.textContent = 'просто побудь';
+            }
+        }
+    }
+
+    function toggleTimer() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        } else {
+            if (timerSeconds <= 0) timerSeconds = TOTAL_TIMER_SEC;
+            breathPhaseCounter = 0;
+            timerInterval = setInterval(() => {
+                timerSeconds--;
+                breathPhaseCounter++;
+                if (timerSeconds <= 0) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    timerSeconds = 0;
+                    showToast('15 минут тишины завершены. Ты молодец.');
+                }
+                updateTimerUI();
+            }, 1000);
+        }
+        updateTimerUI();
+    }
+
+    function resetTimer() {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerSeconds = TOTAL_TIMER_SEC;
+        breathPhaseCounter = 0;
+        updateTimerUI();
+    }
+
+    // ==================== СВОДКА И ЭКСПОРТ ====================
+    function updateSummaryStats() {
+        const permEl = document.getElementById('statPermissions');
+        const achEl = document.getElementById('statAchievements');
+        const wordEl = document.getElementById('statOneWord');
+
+        if (permEl) permEl.textContent = `${state.permissions.length} / 10`;
+        if (achEl) {
+            const filled = state.achievements.filter(v => v && v.trim()).length;
+            achEl.textContent = `${filled} / 8`;
+        }
+        if (wordEl) {
+            wordEl.textContent = (state.oneWord && state.oneWord.trim()) ? state.oneWord.trim() : 'пока не вписано';
+        }
+    }
+
+    function buildExportText() {
+        const lines = [];
+        lines.push('ГОД НАЧИНАЕТСЯ С ТЕБЯ (AnnaMamaCare)');
+        lines.push('Мои записи из новогоднего гайда');
+        lines.push('----------------------------------------');
+        lines.push('');
+
+        lines.push('1. МОИ РАЗРЕШЕНИЯ НА 2027 ГОД:');
+        if (state.permissions.length) {
+            [...state.permissions].sort((a, b) => a - b).forEach(i => {
+                lines.push(`- ${PERMISSIONS[i]}`);
+            });
+        } else {
+            lines.push('(пока не выбрано)');
+        }
+        lines.push('');
+
+        lines.push('2. ПИСЬМО СЕБЕ В ПЕРВЫЙ ДЕНЬ ЯНВАРЯ:');
+        lines.push(state.letter.trim() || '(пока не заполнено)');
+        lines.push('');
+
+        lines.push('3. ЧТО Я СДЕЛАЛА ЗА 2026 ГОД:');
+        const filledAch = state.achievements.filter(v => v && v.trim());
+        if (filledAch.length) {
+            filledAch.forEach((v, i) => lines.push(`${i + 1}. ${v.trim()}`));
+        } else {
+            lines.push('(пока не заполнено)');
+        }
+        lines.push('');
+
+        if (state.lifehacks.length) {
+            lines.push('4. ЛАЙФХАКИ, КОТОРЫЕ БЕРУ С СОБОЙ:');
+            [...state.lifehacks].sort((a, b) => a - b).forEach(i => {
+                lines.push(`- ${LIFEHACKS[i].title}`);
+            });
+            lines.push('');
+        }
+
+        lines.push('5. МОЙ НОВОГОДНИЙ ПОДАРОК СЕБЕ:');
+        lines.push(`Какой подарок я хочу себе сама? - ${state.gift1.trim() || '...'}`);
+        lines.push(`Что я могу себе позволить в январе 2027 года? - ${state.gift2.trim() || '...'}`);
+        lines.push(`Какая одна вещь сделает меня счастливее в 2027 году? - ${state.gift3.trim() || '...'}`);
+        lines.push('');
+
+        lines.push('6. ОДНО СЛОВО ПРО 2026 ГОД:');
+        lines.push(`Слово: ${state.oneWord.trim() || '(пока не заполнено)'}`);
+        if (state.oneWordWhy.trim()) {
+            lines.push(`Почему именно оно: ${state.oneWordWhy.trim()}`);
+        }
+        lines.push('');
+        lines.push('----------------------------------------');
+        lines.push('Перечитать 31 декабря 2027 года. AnnaMamaCare');
+
+        return lines.join('\n');
+    }
+
+    function copyAllAnswers() {
+        const text = buildExportText();
+        const helper = document.createElement('textarea');
+        helper.value = text;
+        helper.style.position = 'fixed';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        helper.select();
+        try {
+            document.execCommand('copy');
+            showToast('Все записи скопированы в буфер обмена');
+        } catch (e) {
+            showToast('Не удалось скопировать, попробуй скачать .txt');
+        }
+        document.body.removeChild(helper);
+    }
+
+    function downloadAnswersTxt() {
+        const text = buildExportText();
+        const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateStr = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `God_nachinaetsya_s_tebya_${dateStr}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Файл с записями сохранён');
+    }
+
+    function toggleClearModal(open) {
+        document.getElementById('clearModalBackdrop').classList.toggle('open', open);
+    }
+
+    function confirmClearAll() {
+        state = getDefaultState();
+        persistState();
+        renderPermissions();
+        renderAchievements();
+        renderLifehacks();
+        renderRitualSteps();
+        hydrateInputs();
+        updateStoryPreview();
+        updateSummaryStats();
+        toggleClearModal(false);
+        showToast('Все записи очищены');
+    }
+
+    // ==================== НАВИГАЦИЯ И ОГЛАВЛЕНИЕ ====================
+    function renderToc() {
+        const container = document.getElementById('tocList');
+        container.innerHTML = '';
+
+        TOC_ITEMS.forEach((item, idx) => {
+            const isCurrent = idx === currentScreen;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.onclick = () => {
+                goToScreen(idx);
+                toggleDrawer(false);
+            };
+            btn.className = `w-full text-left px-3.5 py-2.5 rounded-2xl flex items-center gap-3 transition ${
+                isCurrent
+                    ? 'bg-plum text-milk font-bold'
+                    : 'text-graphite hover:bg-powder/50 font-medium'
+            }`;
+            btn.innerHTML = `
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
+                    isCurrent ? 'bg-milk/20 text-milk' : 'bg-powder text-plum'
+                }">${item.num}</span>
+                <span class="text-[14px] leading-snug">${item.title}</span>
+            `;
+            container.appendChild(btn);
+        });
+    }
+
+    function hydrateInputs() {
+        const map = {
+            letterInput: state.letter,
+            gift1: state.gift1,
+            gift2: state.gift2,
+            gift3: state.gift3,
+            oneWordInput: state.oneWord,
+            oneWordWhy: state.oneWordWhy
+        };
+        Object.keys(map).forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.value = map[id] || '';
+                if (el.tagName === 'TEXTAREA') handleAutoGrow(el);
+            }
+        });
+    }
+
+    function goToScreen(index) {
+        if (index < 0 || index >= totalScreens) return;
+        currentScreen = index;
+
+        document.querySelectorAll('.screen').forEach((sec, i) => {
+            sec.classList.toggle('active', i === currentScreen);
+        });
+
+        const pct = ((currentScreen + 1) / totalScreens) * 100;
+        document.getElementById('progressBar').style.width = `${pct}%`;
+        document.getElementById('pageIndicator').textContent = currentScreen === 0 ? 'Обложка' : `${currentScreen} / 11`;
+
+        document.getElementById('prevBtn').disabled = currentScreen === 0;
+        document.getElementById('nextBtn').disabled = currentScreen === totalScreens - 1;
+
+        const isDark = currentScreen === 11;
+        const shell = document.getElementById('appShell');
+        const header = document.getElementById('appHeader');
+        const headerLoop = document.getElementById('headerLoop');
+        const headerBrand = document.getElementById('headerBrand');
+        const menuBtn = document.getElementById('menuBtn');
+        const bottomNav = document.getElementById('bottomNav');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageInd = document.getElementById('pageIndicator');
+
+        shell.classList.toggle('dark-mode', isDark);
+
+        if (isDark) {
+            header.className = 'sticky top-0 z-30 bg-plum/95 backdrop-blur-md border-b border-powder/20 transition-colors duration-300';
+            headerLoop.className = 'w-6 h-5 shrink-0 text-milk transition-colors';
+            headerBrand.className = 'font-extrabold text-[15px] tracking-tight text-milk transition-colors';
+            menuBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-milk/15 text-milk text-xs font-bold active:scale-95 transition';
+            bottomNav.className = 'fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-30 bg-plum/95 backdrop-blur-md border-t border-powder/20 px-5 py-3 flex items-center justify-between transition-colors duration-300';
+            prevBtn.className = 'px-4 py-2.5 rounded-full text-sm font-bold text-plum bg-powder active:scale-95 transition';
+            nextBtn.className = 'px-5 py-2.5 rounded-full text-sm font-bold bg-milk/20 text-milk/50 pointer-events-none';
+            pageInd.className = 'text-xs font-extrabold tracking-wider text-dusty';
+        } else {
+            header.className = 'sticky top-0 z-30 bg-milk/92 backdrop-blur-md border-b border-dusty/45 transition-colors duration-300';
+            headerLoop.className = 'w-6 h-5 shrink-0 text-plum transition-colors';
+            headerBrand.className = 'font-extrabold text-[15px] tracking-tight text-plum transition-colors';
+            menuBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-powder/85 text-plum text-xs font-bold active:scale-95 transition';
+            bottomNav.className = 'fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-30 bg-milk/95 backdrop-blur-md border-t border-dusty/45 px-5 py-3 flex items-center justify-between transition-colors duration-300';
+            prevBtn.className = 'px-4 py-2.5 rounded-full text-sm font-bold text-plum bg-powder/75 active:scale-95 transition disabled:opacity-35 disabled:pointer-events-none';
+            nextBtn.className = 'px-5 py-2.5 rounded-full text-sm font-bold bg-plum text-milk active:scale-95 transition disabled:opacity-35 disabled:pointer-events-none';
+            pageInd.className = 'text-xs font-extrabold tracking-wider text-terracotta';
+        }
+
+        renderToc();
+        updateSummaryStats();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function nextScreen() { goToScreen(currentScreen + 1); }
+    function prevScreen() { goToScreen(currentScreen - 1); }
+    function toggleDrawer(open) {
+        document.getElementById('drawerBackdrop').classList.toggle('open', open);
+    }
+
+    // ==================== СВАЙПЫ НА СМАРТФОНЕ ====================
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let ignoreSwipe = false;
+
+    const mainEl = document.getElementById('mainContent');
+    mainEl.addEventListener('touchstart', (e) => {
+        const tag = e.target.tagName;
+        ignoreSwipe = (tag === 'TEXTAREA' || tag === 'INPUT');
+        if (ignoreSwipe) return;
+        touchStartX = e.changedTouches[0].screenX;
+        touchStartY = e.changedTouches[0].screenY;
+    }, { passive: true });
+
+    mainEl.addEventListener('touchend', (e) => {
+        if (ignoreSwipe) return;
+        const dx = e.changedTouches[0].screenX - touchStartX;
+        const dy = e.changedTouches[0].screenY - touchStartY;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            if (dx < 0) nextScreen();
+            else prevScreen();
+        }
+    }, { passive: true });
+
+    // ==================== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ====================
+    function handleAutoGrow(el) {
+        el.style.height = 'auto';
+        el.style.height = el.scrollHeight + 'px';
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+            el.classList.remove('show');
+        }, 2600);
+    }
+
+    // ==================== ИНИЦИАЛИЗАЦИЯ ====================
+    window.addEventListener('DOMContentLoaded', () => {
+        loadState();
+        renderPermissions();
+        renderPromptChips();
+        renderAchievements();
+        renderQuickStartChips();
+        renderLifehacks();
+        renderRitualSteps();
+        hydrateInputs();
+        updateStoryPreview();
+        updateTimerUI();
+        updateSummaryStats();
+        goToScreen(0);
+    });
+</script>
+</body>
+</html>

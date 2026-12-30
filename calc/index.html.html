@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#FBF8F4">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Калькулятор ГВ">
+    <title>Алкоголь и ГВ: ориентир ожидания — AnnaMamaCare</title>
+
+    <!-- Inline SVG Favicon с фирменной петлёй AMC -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23FBF8F4'/%3E%3Cpath d='M12 42 C12 22, 26 22, 32 34 C38 46, 52 46, 52 24' fill='none' stroke='%234F2031' stroke-width='5.5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='24' r='4.5' fill='%23BC7868'/%3E%3C/svg%3E">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Manrope + Caveat -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Manrope', 'sans-serif'],
+                        hand: ['Caveat', 'cursive'],
+                    },
+                    colors: {
+                        milk: '#FBF8F4',
+                        powder: '#F6DED9',
+                        vanilla: '#F6E9D0',
+                        plum: '#4F2031',
+                        dusty: '#E8BBB8',
+                        terracotta: '#BC7868',
+                        graphite: '#283943',
+                        sage: '#E6EFE8',
+                        sageText: '#2B5B3E',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #EFEAE4;
+            color: #283943;
+            font-family: 'Manrope', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+
+        /* Мобильная оболочка */
+        .app-shell {
+            max-width: 440px;
+            min-height: 100dvh;
+            margin: 0 auto;
+            background-color: #FBF8F4;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 24px 64px rgba(79, 32, 49, 0.10);
+            overflow-x: hidden;
+        }
+
+        /* Пастельные органические пятна на фоне */
+        .bg-blobs {
+            position: fixed;
+            inset: 0;
+            max-width: 440px;
+            margin: 0 auto;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        /* Кастомный ползунок */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: #F6DED9;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #4F2031;
+            border: 3px solid #FBF8F4;
+            box-shadow: 0 2px 8px rgba(79, 32, 49, 0.25);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:active {
+            transform: scale(1.12);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #4F2031;
+            border: 3px solid #FBF8F4;
+            box-shadow: 0 2px 8px rgba(79, 32, 49, 0.25);
+            cursor: pointer;
+        }
+
+        /* Пульсация точки "Вы сейчас здесь" на графике */
+        @keyframes pulseDot {
+            0%, 100% {
+                r: 5.5;
+                opacity: 1;
+            }
+            50% {
+                r: 9;
+                opacity: 0.45;
+            }
+        }
+        .pulse-ring {
+            animation: pulseDot 2s ease-in-out infinite;
+        }
+
+        /* Плавный аккордеон */
+        .accordion-body {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.26s ease;
+        }
+        .accordion-item.open .accordion-body {
+            grid-template-rows: 1fr;
+        }
+        .accordion-inner {
+            overflow: hidden;
+        }
+        .accordion-item.open .accordion-chevron {
+            transform: rotate(180deg);
+        }
+
+        /* Тост-уведомление */
+        .toast {
+            transform: translate(-50%, 24px);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s ease;
+        }
+        .toast.show {
+            transform: translate(-50%, 0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+
+    <!-- Мягкие органические пятна на фоне -->
+    <div class="bg-blobs" aria-hidden="true">
+        <svg class="absolute -top-16 -right-20 w-72 h-72 opacity-65" viewBox="0 0 240 240" fill="none">
+            <path d="M188.5 39.2C219.8 66.1 232.9 113.8 215.4 152.9C197.9 192 149.8 222.5 103.5 220.6C57.2 218.7 12.7 184.4 5.4 139.5C-1.9 94.6 28 39.1 72.1 18.8C116.2 -1.5 157.2 12.3 188.5 39.2Z" fill="#F6DED9"/>
+        </svg>
+        <svg class="absolute top-1/2 -left-24 w-72 h-72 opacity-55" viewBox="0 0 240 240" fill="none">
+            <path d="M198.2 61.5C223.4 98.7 224.8 150.2 197.5 186.1C170.2 222 114.2 242.3 69.8 225.4C25.4 208.5 -7.4 154.4 2.1 105.6C11.6 56.8 63.4 13.3 114.3 9.2C165.2 5.1 173 24.3 198.2 61.5Z" fill="#F6E9D0"/>
+        </svg>
+    </div>
+
+    <!-- ==================== ШАПКА ==================== -->
+    <header class="sticky top-0 z-30 bg-milk/92 backdrop-blur-md border-b border-dusty/45 px-5 py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <svg class="w-7 h-5 text-plum shrink-0" viewBox="0 0 40 28" fill="none">
+                <path d="M4 22 C4 8, 15 8, 20 16 C25 24, 36 24, 36 10" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+                <circle cx="20" cy="10" r="2.8" fill="#BC7868"/>
+            </svg>
+            <div>
+                <div class="font-extrabold text-[15px] leading-none text-plum tracking-tight">AnnaMamaCare</div>
+                <div class="text-[11px] font-bold text-terracotta mt-0.5">Калькулятор ГВ</div>
+            </div>
+        </div>
+
+        <button type="button" onclick="scrollToResult()" id="headerQuickPill" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-plum text-milk text-xs font-bold shadow-sm active:scale-95 transition">
+            <span id="headerQuickText">0 ч</span>
+        </button>
+    </header>
+
+    <!-- ==================== ОСНОВНОЙ КОНТЕНТ ==================== -->
+    <main class="relative z-10 px-5 pt-5 pb-10 space-y-6">
+
+        <!-- ВВОДНАЯ ПЛАШКА -->
+        <section>
+            <h1 class="text-[26px] leading-[1.18] font-extrabold text-plum mb-3 tracking-tight">
+                Алкоголь и ГВ: ориентир ожидания
+            </h1>
+            <div class="bg-vanilla/90 rounded-[20px] p-4 border border-dusty/50">
+                <p class="text-[14px] leading-[1.52] text-graphite">
+                    Самый безопасный вариант при ГВ - отказаться от алкоголя. Если алкоголь уже был выпит, не паникуй: калькулятор поможет прикинуть ориентировочное время его выведения.
+                </p>
+            </div>
+        </section>
+
+        <!-- ==================== ШАГ 1: КОНСТРУКТОР НАПИТКОВ ==================== -->
+        <section>
+            <div class="flex items-center justify-between mb-3">
+                <span class="inline-block px-3 py-1 rounded-full bg-powder text-plum text-[11px] font-extrabold tracking-widest uppercase">
+                    Шаг 1 · Что было выпито
+                </span>
+                <button type="button" id="clearDrinksBtn" onclick="clearAllDrinks()" class="hidden text-xs font-bold text-terracotta underline underline-offset-2 active:opacity-70">
+                    Очистить
+                </button>
+            </div>
+
+            <!-- Сетка карточек напитков -->
+            <div id="drinksGrid" class="grid grid-cols-2 gap-2.5 mb-3"></div>
+
+            <!-- Раскрываемая секция «Свой напиток» -->
+            <div class="bg-white rounded-[20px] border border-dusty/65 overflow-hidden shadow-sm">
+                <button type="button" onclick="toggleCustomDrink()" class="w-full px-4 py-3.5 flex items-center justify-between text-left active:bg-powder/25 transition">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-full bg-powder/80 text-plum flex items-center justify-center font-extrabold text-sm">+</span>
+                        <div>
+                            <div class="text-[14px] font-bold text-plum">Свой напиток</div>
+                            <div class="text-[11.5px] text-graphite/65">Указать точный объём и крепость</div>
+                        </div>
+                    </div>
+                    <svg id="customChevron" class="w-4 h-4 text-terracotta transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+
+                <div id="customDrinkPanel" class="hidden px-4 pb-4 pt-1 border-t border-powder space-y-4">
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1.5">
+                            <span class="text-graphite/80">Объём напитка</span>
+                            <span id="customVolLabel" class="text-plum">150 мл</span>
+                        </div>
+                        <input id="customVolSlider" type="range" min="30" max="750" step="10" value="150" oninput="updateCustomLabels()">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1.5">
+                            <span class="text-graphite/80">Крепость (ABV)</span>
+                            <span id="customAbvLabel" class="text-plum">12%</span>
+                        </div>
+                        <input id="customAbvSlider" type="range" min="1" max="50" step="1" value="12" oninput="updateCustomLabels()">
+                    </div>
+
+                    <button type="button" onclick="addCustomDrink()" class="w-full py-3 px-4 rounded-full bg-plum text-milk text-sm font-bold active:scale-[0.98] transition">
+                        Добавить к расчёту
+                    </button>
+                </div>
+            </div>
+
+            <!-- Сводка выбранных напитков -->
+            <div id="selectedSummary" class="hidden mt-3 bg-powder/55 rounded-[18px] p-3.5 border border-dusty/50">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-plum">Выбрано:</span>
+                    <span id="stdDrinksBadge" class="text-xs font-extrabold text-terracotta">0 станд. порций</span>
+                </div>
+                <div id="selectedTags" class="flex flex-wrap gap-1.5"></div>
+            </div>
+        </section>
+
+        <!-- ==================== ШАГ 2: ПАРАМЕТРЫ МАМЫ И ВРЕМЕНИ ==================== -->
+        <section class="space-y-3.5">
+            <span class="inline-block px-3 py-1 rounded-full bg-powder text-plum text-[11px] font-extrabold tracking-widest uppercase">
+                Шаг 2 · Твои параметры
+            </span>
+
+            <!-- Вес мамы -->
+            <div class="bg-white rounded-[22px] p-4 border border-dusty/65 shadow-sm">
+                <div class="flex items-baseline justify-between mb-2">
+                    <label for="weightSlider" class="text-[14px] font-bold text-plum">Вес мамы</label>
+                    <div class="text-[24px] font-extrabold text-plum leading-none">
+                        <span id="weightValue">60</span> <span class="text-sm font-bold text-terracotta">кг</span>
+                    </div>
+                </div>
+                <input id="weightSlider" type="range" min="45" max="115" step="1" value="60" oninput="setWeight(this.value)">
+                <div class="flex gap-2 mt-3">
+                    <button type="button" onclick="setWeight(50)" class="weight-chip flex-1 py-1.5 rounded-full text-xs font-bold border border-dusty/60 transition" data-w="50">50 кг</button>
+                    <button type="button" onclick="setWeight(60)" class="weight-chip flex-1 py-1.5 rounded-full text-xs font-bold border border-dusty/60 transition" data-w="60">60 кг</button>
+                    <button type="button" onclick="setWeight(70)" class="weight-chip flex-1 py-1.5 rounded-full text-xs font-bold border border-dusty/60 transition" data-w="70">70 кг</button>
+                    <button type="button" onclick="setWeight(80)" class="weight-chip flex-1 py-1.5 rounded-full text-xs font-bold border border-dusty/60 transition" data-w="80">80 кг</button>
+                </div>
+            </div>
+
+            <!-- Время приёма и еда -->
+            <div class="bg-white rounded-[22px] p-4 border border-dusty/65 shadow-sm space-y-4">
+                <div>
+                    <div class="flex items-center justify-between mb-2.5">
+                        <span class="text-[14px] font-bold text-plum">Когда закончила пить?</span>
+                        <input id="exactTimeInput" type="time" onchange="onExactTimeChange(this.value)" class="px-2.5 py-1 rounded-xl bg-milk border border-dusty/70 text-sm font-bold text-plum focus:outline-none focus:ring-2 focus:ring-dusty">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="setTimeOffset(0)" class="time-chip py-2 px-3 rounded-full text-xs font-bold border border-dusty/60 transition" data-offset="0">Только что</button>
+                        <button type="button" onclick="setTimeOffset(30)" class="time-chip py-2 px-3 rounded-full text-xs font-bold border border-dusty/60 transition" data-offset="30">30 мин назад</button>
+                        <button type="button" onclick="setTimeOffset(60)" class="time-chip py-2 px-3 rounded-full text-xs font-bold border border-dusty/60 transition" data-offset="60">1 час назад</button>
+                        <button type="button" onclick="setTimeOffset(120)" class="time-chip py-2 px-3 rounded-full text-xs font-bold border border-dusty/60 transition" data-offset="120">2 часа назад</button>
+                    </div>
+                </div>
+
+                <!-- Переключатель «Пила во время еды» -->
+                <div class="pt-3 border-t border-powder flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-[14px] font-bold text-plum">Пила во время еды</div>
+                        <div id="foodHint" class="text-[12px] text-graphite/70">Пик концентрации натощак: 30-60 мин</div>
+                    </div>
+                    <button type="button" id="foodToggleBtn" onclick="toggleWithFood()" role="switch" aria-checked="false" class="w-12 h-7 rounded-full bg-dusty/60 p-1 transition-colors duration-200 shrink-0 focus:outline-none">
+                        <span id="foodToggleKnob" class="block w-5 h-5 rounded-full bg-white shadow-sm transform transition-transform duration-200"></span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ГЛАВНАЯ КАРТОЧКА РЕЗУЛЬТАТА ==================== -->
+        <section id="resultSection">
+            <div id="resultCard" class="bg-powder/75 rounded-[28px] p-5 border border-dusty/70 shadow-sm transition-all">
+
+                <!-- Пустое состояние -->
+                <div id="resultEmpty" class="text-center py-5">
+                    <svg class="w-12 h-5 mx-auto text-terracotta/80 mb-3" viewBox="0 0 48 20" fill="none">
+                        <path d="M4 14 C12 2, 20 2, 24 10 C28 18, 36 18, 44 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <circle cx="24" cy="5" r="2.2" fill="#4F2031"/>
+                    </svg>
+                    <p class="text-[16px] font-extrabold text-plum mb-1">Выбери напиток выше</p>
+                    <p class="text-[13.5px] text-graphite/75">
+                        Мы сразу рассчитаем ориентировочное время выведения и покажем график
+                    </p>
+                </div>
+
+                <!-- Активное состояние расчёта -->
+                <div id="resultActive" class="hidden space-y-4">
+                    <div class="text-center">
+                        <span id="resultStatusPill" class="inline-block px-3.5 py-1 rounded-full bg-milk text-terracotta text-[11px] font-extrabold uppercase tracking-wider mb-2.5 border border-dusty/40">
+                            Ориентировочное выведение
+                        </span>
+
+                        <div id="resultDuration" class="text-[36px] leading-none font-extrabold text-plum tracking-tight mb-2">
+                            2 ч 25 мин
+                        </div>
+
+                        <div id="resultTargetTime" class="text-[15.5px] font-bold text-graphite mb-1">
+                            Ориентировочно после 23:40
+                        </div>
+
+                        <div id="resultMeta" class="text-[12.5px] font-semibold text-graphite/70">
+                            1.0 станд. порции · 14 г спирта
+                        </div>
+                    </div>
+
+                    <!-- Встроенный круговой таймер обратного отсчёта -->
+                    <div id="timerBox" class="bg-milk rounded-[22px] p-4 border border-dusty/50 text-center">
+                        <!-- Состояние до запуска -->
+                        <div id="timerIdleView">
+                            <button type="button" onclick="startCountdownTimer()" class="w-full py-3.5 px-5 rounded-full bg-plum text-milk text-sm font-extrabold shadow-sm active:scale-[0.98] transition flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <circle cx="12" cy="12" r="9"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/>
+                                </svg>
+                                <span>Запустить таймер ожидания</span>
+                            </button>
+                        </div>
+
+                        <!-- Состояние запущенного таймера -->
+                        <div id="timerRunningView" class="hidden">
+                            <div class="relative w-36 h-36 mx-auto flex items-center justify-center mb-3">
+                                <svg class="w-36 h-36 -rotate-90" viewBox="0 0 140 140">
+                                    <circle cx="70" cy="70" r="60" fill="#FBF8F4" stroke="#F6DED9" stroke-width="8"/>
+                                    <circle id="countdownRing" cx="70" cy="70" r="60" fill="none" stroke="#BC7868" stroke-width="8" stroke-linecap="round" stroke-dasharray="376.99" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.5s linear;"/>
+                                </svg>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-terracotta">Осталось</span>
+                                    <span id="countdownClock" class="text-[22px] font-extrabold text-plum tabular-nums leading-tight mt-0.5">02:25:00</span>
+                                </div>
+                            </div>
+                            <button type="button" onclick="stopCountdownTimer()" class="px-5 py-2 rounded-full bg-powder text-plum text-xs font-extrabold active:scale-95 transition">
+                                Остановить таймер
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ==================== SVG-ГРАФИК ВЫВЕДЕНИЯ ==================== -->
+                    <div class="bg-white rounded-[22px] p-4 border border-dusty/50">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[12px] font-extrabold text-plum">Как алкоголь уходит из молока</span>
+                            <span id="chartPeakLabel" class="text-[11px] font-bold text-terracotta">Пик ~45 мин</span>
+                        </div>
+                        <svg id="clearanceChart" class="w-full h-36 overflow-visible" viewBox="0 0 320 120" fill="none">
+                            <!-- Содержимое рисуется динамически из JS -->
+                        </svg>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ==================== ИНТЕРАКТИВНАЯ ПАМЯТКА (АККОРДЕОН) ==================== -->
+        <section>
+            <div class="flex items-center justify-between mb-3">
+                <span class="inline-block px-3 py-1 rounded-full bg-powder text-plum text-[11px] font-extrabold tracking-widest uppercase">
+                    Что важно знать
+                </span>
+                <span class="font-hand text-[20px] text-terracotta">спокойно и по делу</span>
+            </div>
+
+            <div class="space-y-2.5" id="faqList">
+                <!-- Карточка 1 -->
+                <div class="accordion-item bg-white rounded-[18px] border border-dusty/60 overflow-hidden">
+                    <button type="button" onclick="toggleAccordion(this)" class="w-full px-4 py-3.5 text-left flex items-center justify-between gap-3">
+                        <span class="text-[14.5px] font-bold text-plum">Нужно ли сцеживать и выливать молоко?</span>
+                        <svg class="accordion-chevron w-4 h-4 text-terracotta shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+                    <div class="accordion-body">
+                        <div class="accordion-inner">
+                            <div class="px-4 pb-4 pt-0 text-[14px] leading-[1.52] text-graphite border-t border-powder/60 pt-2.5">
+                                Нет. Сцеживание и выливание молока не ускоряют выведение алкоголя из организма и грудного молока. Концентрация алкоголя в молоке снижается сама по мере того, как он уходит из крови. Сцедить немного можно только для облегчения состояния, если грудь переполнена и тебе некомфортно.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Карточка 2 -->
+                <div class="accordion-item bg-white rounded-[18px] border border-dusty/60 overflow-hidden">
+                    <button type="button" onclick="toggleAccordion(this)" class="w-full px-4 py-3.5 text-left flex items-center justify-between gap-3">
+                        <span class="text-[14.5px] font-bold text-plum">Безопасность малыша прямо сейчас</span>
+                        <svg class="accordion-chevron w-4 h-4 text-terracotta shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+                    <div class="accordion-body">
+                        <div class="accordion-inner">
+                            <div class="px-4 pb-4 text-[14px] leading-[1.52] text-graphite border-t border-powder/60 pt-2.5 space-y-2">
+                                <p>Если ты чувствуешь опьянение, уход за малышом должен быть поручен трезвому взрослому.</p>
+                                <p>После употребления алкоголя нельзя спать с малышом в одной кровати или на диване.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Карточка 3 -->
+                <div class="accordion-item bg-white rounded-[18px] border border-dusty/60 overflow-hidden">
+                    <button type="button" onclick="toggleAccordion(this)" class="w-full px-4 py-3.5 text-left flex items-center justify-between gap-3">
+                        <span class="text-[14.5px] font-bold text-plum">Что говорят официальные рекомендации?</span>
+                        <svg class="accordion-chevron w-4 h-4 text-terracotta shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+                    <div class="accordion-body">
+                        <div class="accordion-inner">
+                            <div class="px-4 pb-4 text-[14px] leading-[1.52] text-graphite border-t border-powder/60 pt-2.5 space-y-2">
+                                <p>Национальная программа РФ рекомендует полностью исключить алкоголь во время грудного вскармливания.</p>
+                                <p>Зарубежные организации (CDC, LactMed) также считают отказ самым безопасным вариантом и приводят ориентир около 2-2,5 часов ожидания после одной стандартной порции (150 мл вина 12%, 355 мл пива 5% или 45 мл крепкого 40%).</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Карточка 4 -->
+                <div class="accordion-item bg-white rounded-[18px] border border-dusty/60 overflow-hidden">
+                    <button type="button" onclick="toggleAccordion(this)" class="w-full px-4 py-3.5 text-left flex items-center justify-between gap-3">
+                        <span class="text-[14.5px] font-bold text-plum">Если переживаешь и винишь себя</span>
+                        <svg class="accordion-chevron w-4 h-4 text-terracotta shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+                    <div class="accordion-body">
+                        <div class="accordion-inner">
+                            <div class="px-4 pb-4 text-[14px] leading-[1.52] text-graphite border-t border-powder/60 pt-2.5">
+                                Если алкоголь уже был выпит, не нужно паниковать и ругать себя. Вина не помогает ни тебе, ни малышу. Спокойно оцени ситуацию, позаботься о безопасности ребёнка и ориентируйся на расчётное время. А если останутся сомнения по конкретному случаю - ты всегда можешь обсудить их индивидуально.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ФИНАЛЬНАЯ ТЁМНАЯ КАРТОЧКА КОНТАКТОВ ==================== -->
+        <section class="bg-plum text-milk rounded-[28px] p-6 shadow-md relative overflow-hidden">
+            <div class="inline-flex items-center gap-2 mb-4">
+                <svg class="w-6 h-4 text-milk" viewBox="0 0 40 28" fill="none">
+                    <path d="M4 22 C4 8, 15 8, 20 16 C25 24, 36 24, 36 10" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+                    <circle cx="20" cy="10" r="2.8" fill="#E8BBB8"/>
+                </svg>
+                <span class="text-[11px] font-extrabold tracking-[0.16em] uppercase text-powder">ANNAMAMACARE</span>
+            </div>
+
+            <h2 class="text-[22px] leading-[1.22] font-extrabold text-milk mb-2">
+                Остались вопросы по вашей ситуации?
+            </h2>
+            <p class="text-[13.5px] leading-[1.48] text-dusty mb-5">
+                Индивидуальная консультация - Иванова Анна Дмитриевна, акушерка, консультант по ГВ.
+            </p>
+
+            <!-- Контакты -->
+            <div class="bg-milk/10 border border-powder/20 rounded-[18px] p-3.5 mb-4 space-y-2.5">
+                <a href="tel:+79098094234" class="flex items-center justify-between text-[14px] active:opacity-80">
+                    <span class="text-dusty">Телефон:</span>
+                    <span class="font-bold text-milk underline underline-offset-4">+7 909 809-42-34</span>
+                </a>
+                <div class="h-[1px] bg-powder/15"></div>
+                <a href="https://www.instagram.com/annamamacare/" target="_blank" rel="noopener" class="flex items-center justify-between text-[14px] active:opacity-80">
+                    <span class="text-dusty">Instagram:</span>
+                    <span class="font-bold text-milk underline underline-offset-4">@annamamacare</span>
+                </a>
+            </div>
+
+            <!-- Кнопки-пилюли -->
+            <div class="space-y-2.5 mb-5">
+                <a href="https://wa.me/79098094234" target="_blank" rel="noopener" class="block w-full py-3.5 px-5 rounded-full bg-powder text-plum text-center font-extrabold text-[14.5px] active:scale-[0.98] transition">
+                    Записаться в WhatsApp
+                </a>
+                <a href="https://max.ru/u/79098094234" target="_blank" rel="noopener" class="block w-full py-3.5 px-5 rounded-full bg-vanilla text-plum text-center font-extrabold text-[14.5px] active:scale-[0.98] transition">
+                    Записаться в MAX
+                </a>
+            </div>
+
+            <!-- Медицинский дисклеймер -->
+            <div class="bg-milk/6 border border-powder/15 rounded-[14px] p-3.5">
+                <p class="text-[11.5px] leading-[1.48] text-dusty/90">
+                    Расчёт носит исключительно информационно-ориентировочный характер, не является гарантией безопасности и не заменяет индивидуальную консультацию специалиста. Источники: Национальная программа оптимизации вскармливания детей первого года жизни в РФ, CDC, LactMed.
+                </p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Тост -->
+    <div id="toast" class="toast fixed bottom-6 left-1/2 z-50 bg-plum text-milk text-xs font-bold px-5 py-3 rounded-full shadow-lg whitespace-nowrap">
+        Добавлено
+    </div>
+
+</div>
+
+<script>
+    // ==================== КОНСТАНТЫ И ПРЕСЕТЫ НАПИТКОВ ====================
+    const STORAGE_KEY = 'annamamacare_alcohol_calc_v1';
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 60; // 376.99
+
+    const PRESET_DRINKS = [
+        {
+            id: 'champagne',
+            name: 'Игристое',
+            sub: '12% · 150 мл',
+            vol: 150,
+            abv: 12,
+            icon: `<svg class="w-6 h-6 text-plum" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6l-1 9a2 2 0 01-2 2 2 2 0 01-2-2L9 3zM12 14v7M8.5 21h7"/><circle cx="12" cy="7.5" r="0.8" fill="#BC7868" stroke="none"/></svg>`
+        },
+        {
+            id: 'wine',
+            name: 'Вино',
+            sub: '12% · 150 мл',
+            vol: 150,
+            abv: 12,
+            icon: `<svg class="w-6 h-6 text-plum" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 3h8l.5 5a4.5 4.5 0 01-9 0L8 3zM12 12.5V21M8.5 21h7"/></svg>`
+        },
+        {
+            id: 'beer',
+            name: 'Пиво / сидр',
+            sub: '5% · 330 мл',
+            vol: 330,
+            abv: 5,
+            icon: `<svg class="w-6 h-6 text-plum" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h9v11a2 2 0 01-2 2H9a2 2 0 01-2-2V7zM16 9h2a2 2 0 012 2v3a2 2 0 01-2 2h-2M7 7a2.5 2.5 0 012.5-2.5c.6 0 1.2.2 1.6.6A2.5 2.5 0 0116 7"/></svg>`
+        },
+        {
+            id: 'cocktail',
+            name: 'Коктейль',
+            sub: '11% · 200 мл',
+            vol: 200,
+            abv: 11,
+            icon: `<svg class="w-6 h-6 text-plum" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5h14l-7 8-7-8zM12 13v8M8.5 21h7M15.5 3L13 8"/></svg>`
+        },
+        {
+            id: 'spirits',
+            name: 'Крепкий',
+            sub: '40% · 45 мл',
+            vol: 45,
+            abv: 40,
+            icon: `<svg class="w-6 h-6 text-plum" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 6h10l-1 13a1.5 1.5 0 01-1.5 1.5h-5A1.5 1.5 0 018 19L7 6zM7.5 12h9"/></svg>`
+        }
+    ];
+
+    // ==================== СОСТОЯНИЕ ====================
+    let state = {
+        counts: {},          // { champagne: 1, ... }
+        customDrinks: [],    // [ { id, vol, abv } ]
+        weight: 60,
+        finishedAtMs: Date.now(),
+        timeOffsetMin: 0,    // 0, 30, 60, 120 или null (ручное время)
+        withFood: false,
+        timerTargetMs: null  // timestamp завершения таймера
+    };
+
+    let countdownInterval = null;
+
+    function loadState() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                state = Object.assign(state, parsed);
+                // Если таймер был запущен, но уже истёк более часа назад — сбрасываем
+                if (state.timerTargetMs && Date.now() > state.timerTargetMs + 3600000) {
+                    state.timerTargetMs = null;
+                }
+            }
+        } catch (e) {
+            console.warn('Ошибка чтения localStorage:', e);
+        }
+    }
+
+    function saveState() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+            console.warn('Ошибка записи localStorage:', e);
+        }
+    }
+
+    // ==================== МАТЕМАТИКА РАСЧЁТА ====================
+    // Модель Видмарка, откалиброванная под клинические таблицы Motherisk / CDC / LactMed
+    // grams = volume_ml * (abv / 100) * 0.789
+    // hours = (grams / (weight_kg * 6.0)) / 0.016
+    function calculateTotals() {
+        let totalGrams = 0;
+        let totalDrinksCount = 0;
+
+        PRESET_DRINKS.forEach(d => {
+            const qty = state.counts[d.id] || 0;
+            if (qty > 0) {
+                totalGrams += qty * d.vol * (d.abv / 100) * 0.789;
+                totalDrinksCount += qty;
+            }
+        });
+
+        state.customDrinks.forEach(cd => {
+            totalGrams += cd.vol * (cd.abv / 100) * 0.789;
+            totalDrinksCount += 1;
+        });
+
+        const stdDrinks = totalGrams / 14;
+        const totalHours = totalGrams > 0 ? (totalGrams / (state.weight * 6.0)) / 0.016 : 0;
+        const totalMinutes = Math.round(totalHours * 60);
+
+        return {
+            totalGrams,
+            totalDrinksCount,
+            stdDrinks,
+            totalHours,
+            totalMinutes
+        };
+    }
+
+    // ==================== РЕНДЕР КАРТОЧЕК НАПИТКОВ ====================
+    function renderDrinksGrid() {
+        const grid = document.getElementById('drinksGrid');
+        grid.innerHTML = '';
+
+        PRESET_DRINKS.forEach((drink, idx) => {
+            const qty = state.counts[drink.id] || 0;
+            const isSelected = qty > 0;
+            const isLastOdd = (idx === PRESET_DRINKS.length - 1) && (PRESET_DRINKS.length % 2 === 1);
+
+            const card = document.createElement('div');
+            card.className = `rounded-[20px] p-3.5 border transition-all flex flex-col justify-between ${
+                isLastOdd ? 'col-span-2' : ''
+            } ${
+                isSelected
+                    ? 'bg-powder/80 border-terracotta/70 shadow-sm'
+                    : 'bg-white border-dusty/60'
+            }`;
+
+            card.innerHTML = `
+                <div class="flex items-start justify-between gap-2 mb-3">
+                    <div class="w-10 h-10 rounded-2xl ${isSelected ? 'bg-milk' : 'bg-milk/90'} flex items-center justify-center shrink-0 border border-dusty/40">
+                        ${drink.icon}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="text-[14px] font-extrabold text-plum leading-tight">${drink.name}</div>
+                        <div class="text-[11.5px] font-semibold text-graphite/65 mt-0.5">${drink.sub}</div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between bg-milk/90 rounded-full p-1 border border-dusty/45">
+                    <button type="button" onclick="changeDrinkQty('${drink.id}', -1)" class="w-8 h-8 rounded-full flex items-center justify-center font-extrabold text-plum ${qty > 0 ? 'bg-powder active:scale-90' : 'opacity-30 pointer-events-none'} transition">−</button>
+                    <span class="text-sm font-extrabold text-plum tabular-nums">${qty}</span>
+                    <button type="button" onclick="changeDrinkQty('${drink.id}', 1)" class="w-8 h-8 rounded-full bg-plum text-milk flex items-center justify-center font-extrabold active:scale-90 transition">+</button>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    function changeDrinkQty(id, delta) {
+        const next = Math.max(0, (state.counts[id] || 0) + delta);
+        if (next === 0) delete state.counts[id];
+        else state.counts[id] = next;
+
+        // Если таймер шёл, пересчитываем его целевое время под новый состав напитков
+        syncRunningTimerTarget();
+        saveState();
+        renderAll();
+    }
+
+    function toggleCustomDrink() {
+        const panel = document.getElementById('customDrinkPanel');
+        const chev = document.getElementById('customChevron');
+        const isHidden = panel.classList.contains('hidden');
+        panel.classList.toggle('hidden', !isHidden);
+        chev.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+
+    function updateCustomLabels() {
+        const vol = document.getElementById('customVolSlider').value;
+        const abv = document.getElementById('customAbvSlider').value;
+        document.getElementById('customVolLabel').textContent = `${vol} мл`;
+        document.getElementById('customAbvLabel').textContent = `${abv}%`;
+    }
+
+    function addCustomDrink() {
+        const vol = parseInt(document.getElementById('customVolSlider').value, 10);
+        const abv = parseInt(document.getElementById('customAbvSlider').value, 10);
+        state.customDrinks.push({
+            id: 'c_' + Date.now(),
+            vol,
+            abv
+        });
+        syncRunningTimerTarget();
+        saveState();
+        renderAll();
+        showToast(`Добавлен напиток: ${vol} мл (${abv}%)`);
+    }
+
+    function removeCustomDrink(id) {
+        state.customDrinks = state.customDrinks.filter(d => d.id !== id);
+        syncRunningTimerTarget();
+        saveState();
+        renderAll();
+    }
+
+    function clearAllDrinks() {
+        state.counts = {};
+        state.customDrinks = [];
+        stopCountdownTimer(false);
+        saveState();
+        renderAll();
+        showToast('Список напитков очищен');
+    }
+
+    function renderSelectedSummary(totals) {
+        const box = document.getElementById('selectedSummary');
+        const clearBtn = document.getElementById('clearDrinksBtn');
+        const tags = document.getElementById('selectedTags');
+
+        if (totals.totalDrinksCount === 0) {
+            box.classList.add('hidden');
+            clearBtn.classList.add('hidden');
+            return;
+        }
+
+        box.classList.remove('hidden');
+        clearBtn.classList.remove('hidden');
+        document.getElementById('stdDrinksBadge').textContent = `${totals.stdDrinks.toFixed(1)} станд. порции`;
+
+        tags.innerHTML = '';
+        PRESET_DRINKS.forEach(d => {
+            const qty = state.counts[d.id] || 0;
+            if (qty > 0) {
+                const tag = document.createElement('span');
+                tag.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-milk text-plum text-xs font-bold border border-dusty/50';
+                tag.textContent = `${d.name} × ${qty}`;
+                tags.appendChild(tag);
+            }
+        });
+
+        state.customDrinks.forEach(cd => {
+            const tag = document.createElement('button');
+            tag.type = 'button';
+            tag.onclick = () => removeCustomDrink(cd.id);
+            tag.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-vanilla text-plum text-xs font-bold border border-dusty/60 active:scale-95';
+            tag.innerHTML = `<span>${cd.vol} мл (${cd.abv}%)</span><span class="text-terracotta">✕</span>`;
+            tags.appendChild(tag);
+        });
+    }
+
+    // ==================== ПАРАМЕТРЫ МАМЫ И ВРЕМЕНИ ====================
+    function setWeight(val) {
+        state.weight = Math.min(115, Math.max(45, parseInt(val, 10) || 60));
+        document.getElementById('weightSlider').value = state.weight;
+        document.getElementById('weightValue').textContent = state.weight;
+
+        document.querySelectorAll('.weight-chip').forEach(btn => {
+            const w = parseInt(btn.dataset.w, 10);
+            btn.className = `weight-chip flex-1 py-1.5 rounded-full text-xs font-bold border transition ${
+                w === state.weight
+                    ? 'bg-plum text-milk border-plum'
+                    : 'bg-milk text-plum border-dusty/60'
+            }`;
+        });
+
+        syncRunningTimerTarget();
+        saveState();
+        updateResultAndChart();
+    }
+
+    function setTimeOffset(minutesAgo) {
+        state.timeOffsetMin = minutesAgo;
+        state.finishedAtMs = Date.now() - minutesAgo * 60000;
+        syncExactTimeInput();
+        updateTimeChipsUI();
+        syncRunningTimerTarget();
+        saveState();
+        updateResultAndChart();
+    }
+
+    function onExactTimeChange(timeStr) {
+        if (!timeStr) return;
+        const [hh, mm] = timeStr.split(':').map(Number);
+        const now = new Date();
+        const chosen = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+        // Если выбранное время в будущем более чем на 5 минут, считаем, что это было вчера вечером
+        if (chosen.getTime() > Date.now() + 5 * 60000) {
+            chosen.setDate(chosen.getDate() - 1);
+        }
+        state.timeOffsetMin = null;
+        state.finishedAtMs = chosen.getTime();
+        updateTimeChipsUI();
+        syncRunningTimerTarget();
+        saveState();
+        updateResultAndChart();
+    }
+
+    function syncExactTimeInput() {
+        const d = new Date(state.finishedAtMs);
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        document.getElementById('exactTimeInput').value = `${hh}:${mm}`;
+    }
+
+    function updateTimeChipsUI() {
+        document.querySelectorAll('.time-chip').forEach(btn => {
+            const off = parseInt(btn.dataset.offset, 10);
+            const active = state.timeOffsetMin === off;
+            btn.className = `time-chip py-2 px-3 rounded-full text-xs font-bold border transition ${
+                active
+                    ? 'bg-plum text-milk border-plum'
+                    : 'bg-milk text-plum border-dusty/60'
+            }`;
+        });
+    }
+
+    function toggleWithFood() {
+        state.withFood = !state.withFood;
+        updateFoodUI();
+        saveState();
+        updateResultAndChart();
+    }
+
+    function updateFoodUI() {
+        const btn = document.getElementById('foodToggleBtn');
+        const knob = document.getElementById('foodToggleKnob');
+        const hint = document.getElementById('foodHint');
+
+        btn.setAttribute('aria-checked', String(state.withFood));
+        if (state.withFood) {
+            btn.classList.remove('bg-dusty/60');
+            btn.classList.add('bg-plum');
+            knob.classList.add('translate-x-5');
+            hint.textContent = 'Пик концентрации с едой: 60-90 мин';
+        } else {
+            btn.classList.add('bg-dusty/60');
+            btn.classList.remove('bg-plum');
+            knob.classList.remove('translate-x-5');
+            hint.textContent = 'Пик концентрации натощак: 30-60 мин';
+        }
+    }
+
+    // ==================== РЕЗУЛЬТАТ, ТАЙМЕР И SVG-ГРАФИК ====================
+    function formatDuration(totalMinutes) {
+        const h = Math.floor(totalMinutes / 60);
+        const m = totalMinutes % 60;
+        if (h === 0) return `${m} мин`;
+        if (m === 0) return `${h} ч`;
+        return `${h} ч ${m} мин`;
+    }
+
+    function formatClock(ms) {
+        const d = new Date(ms);
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function updateResultAndChart() {
+        const totals = calculateTotals();
+        renderSelectedSummary(totals);
+
+        const emptyEl = document.getElementById('resultEmpty');
+        const activeEl = document.getElementById('resultActive');
+        const headerPill = document.getElementById('headerQuickPill');
+
+        if (totals.totalDrinksCount === 0) {
+            emptyEl.classList.remove('hidden');
+            activeEl.classList.add('hidden');
+            headerPill.classList.add('hidden');
+            headerPill.classList.remove('inline-flex');
+            return;
+        }
+
+        emptyEl.classList.add('hidden');
+        activeEl.classList.remove('hidden');
+        headerPill.classList.remove('hidden');
+        headerPill.classList.add('inline-flex');
+
+        const clearAtMs = state.finishedAtMs + totals.totalMinutes * 60000;
+        const nowMs = Date.now();
+        const remainingMs = clearAtMs - nowMs;
+
+        const statusPill = document.getElementById('resultStatusPill');
+        const durationEl = document.getElementById('resultDuration');
+        const targetTimeEl = document.getElementById('resultTargetTime');
+        const metaEl = document.getElementById('resultMeta');
+        const timerBox = document.getElementById('timerBox');
+
+        metaEl.textContent = `${totals.stdDrinks.toFixed(1)} станд. порции · ${Math.round(totals.totalGrams)} г спирта`;
+
+        if (remainingMs <= 0) {
+            statusPill.textContent = 'Время ожидания прошло';
+            statusPill.className = 'inline-block px-3.5 py-1 rounded-full bg-sage text-sageText text-[11px] font-extrabold uppercase tracking-wider mb-2.5 border border-sageText/20';
+            durationEl.textContent = 'Можно кормить';
+            durationEl.className = 'text-[30px] leading-tight font-extrabold text-sageText tracking-tight mb-2';
+            targetTimeEl.textContent = `Ориентировочное время ожидания уже прошло (в ${formatClock(clearAtMs)})`;
+            document.getElementById('headerQuickText').textContent = 'Готово';
+            timerBox.classList.add('hidden');
+            stopCountdownTimer(false);
+        } else {
+            statusPill.textContent = 'Ориентировочное выведение';
+            statusPill.className = 'inline-block px-3.5 py-1 rounded-full bg-milk text-terracotta text-[11px] font-extrabold uppercase tracking-wider mb-2.5 border border-dusty/40';
+            durationEl.textContent = formatDuration(totals.totalMinutes);
+            durationEl.className = 'text-[36px] leading-none font-extrabold text-plum tracking-tight mb-2';
+            targetTimeEl.textContent = `Ориентировочно после ${formatClock(clearAtMs)}`;
+            document.getElementById('headerQuickText').textContent = `после ${formatClock(clearAtMs)}`;
+            timerBox.classList.remove('hidden');
+        }
+
+        renderClearanceChart(totals.totalMinutes, clearAtMs);
+        updateTimerView();
+    }
+
+    function renderClearanceChart(totalMinutes, clearAtMs) {
+        const svg = document.getElementById('clearanceChart');
+        const peakMinRaw = state.withFood ? 75 : 45;
+        const peakMin = Math.min(peakMinRaw, Math.max(15, Math.round(totalMinutes * 0.32)));
+
+        document.getElementById('chartPeakLabel').textContent = state.withFood ? 'Пик ~60-90 мин' : 'Пик ~30-60 мин';
+
+        // Координаты графика (viewBox 0 0 320 120)
+        const x0 = 16, xEnd = 304, yBase = 94, yPeak = 24;
+        const width = xEnd - x0;
+        const peakRatio = totalMinutes > 0 ? Math.min(0.42, Math.max(0.16, peakMin / totalMinutes)) : 0.25;
+        const xPeak = x0 + width * peakRatio;
+
+        // Плавная кривая: подъём к пику (квадратичная) + линейное снижение до 0
+        const pathD = `M ${x0} ${yBase} Q ${x0 + (xPeak - x0) * 0.45} ${yPeak}, ${xPeak} ${yPeak} L ${xEnd} ${yBase}`;
+        const areaD = `${pathD} L ${xEnd} ${yBase} L ${x0} ${yBase} Z`;
+
+        // Положение "Вы сейчас здесь"
+        const elapsedMin = (Date.now() - state.finishedAtMs) / 60000;
+        const showNow = elapsedMin >= 0.5 && elapsedMin <= totalMinutes;
+        let nowDotHtml = '';
+
+        if (showNow && totalMinutes > 0) {
+            const t = Math.min(1, Math.max(0, elapsedMin / totalMinutes));
+            const xNow = x0 + width * t;
+            let yNow = yBase;
+
+            if (t <= peakRatio) {
+                const u = t / peakRatio;
+                // Приближение точки на квадратичной кривой подъёма
+                yNow = (1 - u) * (1 - u) * yBase + 2 * (1 - u) * u * yPeak + u * u * yPeak;
+            } else {
+                const u = (t - peakRatio) / (1 - peakRatio);
+                yNow = yPeak + u * (yBase - yPeak);
+            }
+
+            nowDotHtml = `
+                <circle class="pulse-ring" cx="${xNow.toFixed(1)}" cy="${yNow.toFixed(1)}" r="6" fill="#BC7868" opacity="0.4"/>
+                <circle cx="${xNow.toFixed(1)}" cy="${yNow.toFixed(1)}" r="4.5" fill="#4F2031" stroke="#FBF8F4" stroke-width="2"/>
+                <text x="${Math.min(265, Math.max(48, xNow)).toFixed(1)}" y="${Math.max(14, yNow - 10).toFixed(1)}" text-anchor="middle" fill="#4F2031" font-size="9.5" font-weight="800" font-family="Manrope, sans-serif">Вы сейчас</text>
+            `;
+        }
+
+        svg.innerHTML = `
+            <defs>
+                <linearGradient id="milkGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#BC7868" stop-opacity="0.32"/>
+                    <stop offset="100%" stop-color="#F6DED9" stop-opacity="0.04"/>
+                </linearGradient>
+            </defs>
+
+            <!-- Базовая ось -->
+            <line x1="${x0}" y1="${yBase}" x2="${xEnd}" y2="${yBase}" stroke="#E8BBB8" stroke-width="1.2"/>
+
+            <!-- Заливка под кривой -->
+            <path d="${areaD}" fill="url(#milkGrad)"/>
+
+            <!-- Основная кривая -->
+            <path d="${pathD}" stroke="#BC7868" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+            <!-- Точка пика -->
+            <line x1="${xPeak.toFixed(1)}" y1="${yPeak}" x2="${xPeak.toFixed(1)}" y2="${yBase}" stroke="#E8BBB8" stroke-width="1" stroke-dasharray="3 3"/>
+            <circle cx="${xPeak.toFixed(1)}" cy="${yPeak}" r="3.8" fill="#BC7868" stroke="#FFFFFF" stroke-width="1.5"/>
+            <text x="${xPeak.toFixed(1)}" y="${yPeak - 8}" text-anchor="middle" fill="#BC7868" font-size="9.5" font-weight="700" font-family="Manrope, sans-serif">Пик</text>
+
+            <!-- Точка нуля -->
+            <circle cx="${xEnd}" cy="${yBase}" r="4" fill="#4F2031" stroke="#FFFFFF" stroke-width="1.5"/>
+            <text x="${xEnd}" y="${yBase + 16}" text-anchor="end" fill="#4F2031" font-size="9.5" font-weight="800" font-family="Manrope, sans-serif">~0 (${formatClock(clearAtMs)})</text>
+            <text x="${x0}" y="${yBase + 16}" text-anchor="start" fill="#6B5B61" font-size="9.5" font-weight="600" font-family="Manrope, sans-serif">${formatClock(state.finishedAtMs)}</text>
+
+            ${nowDotHtml}
+        `;
+    }
+
+    // ==================== ТАЙМЕР ОБРАТНОГО ОТСЧЁТА ====================
+    function syncRunningTimerTarget() {
+        if (!state.timerTargetMs) return;
+        const totals = calculateTotals();
+        if (totals.totalDrinksCount === 0) {
+            state.timerTargetMs = null;
+        } else {
+            state.timerTargetMs = state.finishedAtMs + totals.totalMinutes * 60000;
+        }
+    }
+
+    function startCountdownTimer() {
+        const totals = calculateTotals();
+        if (totals.totalDrinksCount === 0) return;
+
+        const targetMs = state.finishedAtMs + totals.totalMinutes * 60000;
+        if (targetMs <= Date.now()) {
+            showToast('Ориентировочное время уже прошло');
+            return;
+        }
+
+        state.timerTargetMs = targetMs;
+        saveState();
+        ensureTimerLoop();
+        updateTimerView();
+        showToast('Таймер ожидания запущен');
+    }
+
+    function stopCountdownTimer(notify = true) {
+        state.timerTargetMs = null;
+        if (countdownInterval) {
+            clearInterval(countdownInterval);
+            countdownInterval = null;
+        }
+        saveState();
+        updateTimerView();
+        if (notify) showToast('Таймер остановлен');
+    }
+
+    function ensureTimerLoop() {
+        if (countdownInterval) clearInterval(countdownInterval);
+        if (!state.timerTargetMs) return;
+
+        countdownInterval = setInterval(() => {
+            if (!state.timerTargetMs) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+                return;
+            }
+            const remaining = state.timerTargetMs - Date.now();
+            if (remaining <= 0) {
+                state.timerTargetMs = null;
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+                saveState();
+                updateResultAndChart();
+                showToast('Ориентировочное время ожидания завершилось');
+            } else {
+                updateTimerView();
+            }
+        }, 1000);
+    }
+
+    function updateTimerView() {
+        const idle = document.getElementById('timerIdleView');
+        const running = document.getElementById('timerRunningView');
+
+        if (!state.timerTargetMs || state.timerTargetMs <= Date.now()) {
+            idle.classList.remove('hidden');
+            running.classList.add('hidden');
+            return;
+        }
+
+        idle.classList.add('hidden');
+        running.classList.remove('hidden');
+
+        const totals = calculateTotals();
+        const totalDurationMs = Math.max(60000, totals.totalMinutes * 60000);
+        const remainingMs = Math.max(0, state.timerTargetMs - Date.now());
+
+        const totalSec = Math.ceil(remainingMs / 1000);
+        const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+        const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+        const s = String(totalSec % 60).padStart(2, '0');
+        document.getElementById('countdownClock').textContent = `${h}:${m}:${s}`;
+
+        const ratio = Math.min(1, Math.max(0, remainingMs / totalDurationMs));
+        const offset = RING_CIRCUMFERENCE * (1 - ratio);
+        document.getElementById('countdownRing').style.strokeDashoffset = offset.toFixed(2);
+    }
+
+    // ==================== АККОРДЕОН И ВСПОМОГАТЕЛЬНЫЕ ====================
+    function toggleAccordion(btn) {
+        const item = btn.closest('.accordion-item');
+        item.classList.toggle('open');
+    }
+
+    function scrollToResult() {
+        document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    function renderAll() {
+        renderDrinksGrid();
+        updateResultAndChart();
+    }
+
+    // ==================== ИНИЦИАЛИЗАЦИЯ ====================
+    window.addEventListener('DOMContentLoaded', () => {
+        loadState();
+        // Если время не было задано ранее — ставим «Только что»
+        if (!state.finishedAtMs) {
+            state.finishedAtMs = Date.now();
+            state.timeOffsetMin = 0;
+        }
+        setWeight(state.weight);
+        syncExactTimeInput();
+        updateTimeChipsUI();
+        updateFoodUI();
+        renderAll();
+        if (state.timerTargetMs && state.timerTargetMs > Date.now()) {
+            ensureTimerLoop();
+        }
+    });
+</script>
+</body>
+</html>
